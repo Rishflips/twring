@@ -41,9 +41,9 @@ export const PRIVACY_SECTIONS: readonly { title: string; body: readonly string[]
   {
     title: 'Plans and purchases',
     body: [
-      'Twring keeps your plan, when it renews, the voice minutes you used this month and any bought minutes.',
+      'From 1 February 2027, Twring keeps your plan, when it renews, the voice minutes you used this month and any bought minutes.',
       'When you buy a plan or more minutes, Apple or Google takes the payment, and they and RevenueCat (which checks purchases for Twring) get the product, its price, the store receipt number and your Twring account id. Twring never sees your card.',
-      "To allow one free trial per person and per phone, Twring keeps a scrambled code made from your email address and one made from this phone. They can't be turned back into your email or phone, and they stay after you delete your account.",
+      "To allow one free trial per person and per phone, Twring keeps a scrambled code made from your email address and one made from this phone. They can't be turned back into your email or phone, and they stay after you delete your account. If you got the founding price, a scrambled code of the email address the offer went to is kept the same way.",
     ],
   },
   {

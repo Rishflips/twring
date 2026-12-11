@@ -77,7 +77,7 @@ for (const file of pages(SITE)) {
 // Paid plans start on 1 February 2027 (ADR-057): no page may still promise a free launch, and a
 // self-host price is never sold in the app (ADR-034). /pricing may only show the approved prices.
 const STALE = [
-  /free while (we|it) launch/i,
+  /free while (we |it |Twring )?launch/i,
   /no paid plan/i,
   /paid (yearly )?in the app/i,
   /told in the app and by email/i,
@@ -99,8 +99,16 @@ const textFiles = (dir) =>
     if (statSync(full).isDirectory()) return textFiles(full);
     return /\.(html|txt|ts)$/.test(name) && !name.endsWith('.test.ts') ? [full] : [];
   });
-for (const file of [...textFiles(SITE), ...textFiles('apps/gateway/src/pages')]) {
+for (const file of [
+  ...textFiles(SITE),
+  ...textFiles('apps/gateway/src/pages'),
+  ...textFiles('apps/gateway/src/guide'),
+  ...textFiles('apps/mobile/src'),
+]) {
   const text = readFileSync(file, 'utf8');
+  // A placeholder such as SELLER_NAME_TBD must be filled in before the page ships.
+  const placeholder = text.match(/\b[A-Z][A-Z_]*_TBD\b/);
+  if (placeholder) fail(`${file}: still says ${placeholder[0]}; fill it in before merging.`);
   for (const pattern of STALE) {
     const found = text.match(pattern);
     if (found) fail(`${file}: says "${found[0]}"; paid plans replaced it.`);

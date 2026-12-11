@@ -63,7 +63,7 @@ describe('public pages', () => {
     expect(PRIVACY_BODY_HTML).toContain('<strong>RevenueCat</strong>');
     expect(PRIVACY_BODY_HTML).toMatch(/store&#39;s transaction id|store's transaction id/);
     expect(PRIVACY_BODY_HTML).toContain('no readable email address or phone id is kept');
-    expect(PRIVACY_BODY_HTML).not.toContain('Resend');
+    expect(PRIVACY_BODY_HTML).toContain('<strong>Resend</strong>');
   });
 
   it('says what Twring receives from a self-hosted server', () => {
