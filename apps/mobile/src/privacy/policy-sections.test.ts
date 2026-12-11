@@ -34,6 +34,6 @@ it('names who handles purchases', () => {
 
 it('explains purchases in plain words, with no jargon or em dashes', () => {
   expect(text).not.toMatch(/entitlement|webhook|MCP|connector/i);
-  expect(text).not.toContain('—');
+  expect(text).not.toContain('\u2014');
   expect(text).toContain('Twring never sees your card');
 });
