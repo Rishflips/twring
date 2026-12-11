@@ -2,7 +2,7 @@
 
 > Twring is a phone app (Android and iPhone) that lets you call the AI agents you already run and talk to them in a live, real-time voice call: Claude Code, Codex, Hermes, or an agent server you can reach at its own web address, such as OpenClaw. Your agent can also ring your phone, full screen even when it is locked, when a job is done or needs your OK. No phone number or phone service account is needed. Twring handles the voice: speech recognition, speech, turn-taking and interruptions. Your agent keeps its own brain, memory, tools and permissions; Twring never runs its tools.
 
-Twring is made by SaaSage Labs. It is free while it launches, and anyone can join with their email. It does not record or keep call audio. The source is public on GitHub, and Twring can run on your own server.
+Twring is made by SaaSage Labs. It has a Free plan with 15 voice minutes a month, Plus and Pro plans for more, and anyone can join with their email. It does not record or keep call audio. The source is public on GitHub, and Twring can run on your own server.
 
 ## Key facts
 

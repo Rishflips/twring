@@ -16,7 +16,7 @@ Twring is a phone app for the AI agents you already run. Press Call to talk to C
 [Get Twring](https://twring.com/join/)
 How it works
 
-Free while we launch. Join with your email, then get Twring for iPhone or Android.
+Start on the Free plan. Join with your email, then get Twring for iPhone or Android.
 
 ### Talk live
 
@@ -142,7 +142,7 @@ Only you can see and call your agents. You can delete your data at any time. [Pr
 ### Questions
 
 **What is Twring?**
-A phone app for iPhone and Android that lets you call the AI agent you already run, such as Claude Code, Codex, Hermes or OpenClaw, and talk to it live. Your agent can also ring your phone, full screen even when it's locked, when a job is done or needs your OK. No phone number is needed. Twring only handles the voice: your agent keeps its own model, memory and tools. It's free while we launch, open source, and you can run it on your own server.
+A phone app for iPhone and Android that lets you call the AI agent you already run, such as Claude Code, Codex, Hermes or OpenClaw, and talk to it live. Your agent can also ring your phone, full screen even when it's locked, when a job is done or needs your OK. No phone number is needed. Twring only handles the voice: your agent keeps its own model, memory and tools. It has a Free plan, it's open source, and you can run it on your own server for free.
 
 **Which agents work with Twring?**
 There are two groups. Talk live: agents you run yourself on your computer or server, like Hermes, Claude Code and Codex, and agents you can reach at their own web address. You call them and talk in a live call, and they can ring you. Rings and messages: AI apps (Claude, ChatGPT and Grok Bot) connect online. They can message you and ring you, but they do not take live calls: [connect an AI app](https://twring.com/connector/).
@@ -158,7 +158,7 @@ Join with your email and a 6-digit code.
 No. Twring listens only while a call is on, and never records or keeps your audio. The [privacy notice](https://twring.com/privacy) lists everything it does keep.
 
 **Is it free?**
-Free while we launch. If that changes, you'll hear it from us first, and nothing is charged without your OK. [Pricing](https://twring.com/pricing/) has the details.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
 
 **Can I run Twring on my own server?**
 Yes. One command sets up Twring on your own Linux server, next to your agents, with your own speech account. Your chats and files stay there, and so do your calls unless your server uses Twring's audio service. [Self-hosting](https://twring.com/self-hosting/) explains how, and why it may have a yearly charge later (free now).
@@ -274,7 +274,7 @@ It depends on the agent. Hermes sends its approval requests to your phone, and y
 At most 6 times an hour for each agent, one ring at a time. It can't ring you while you're on a call, or during your quiet hours.
 
 **Is it free?**
-Yes, while we launch. Answering a ring uses your daily calling time, like any call. [Pricing](https://twring.com/pricing/) has the details.
+Yes. Answering a ring counts like any call: from 1 February 2027 it uses your voice minutes, and until then your daily calling time. [Pricing](https://twring.com/pricing/) has the details.
 
 ---
 
@@ -350,7 +350,7 @@ To have Claude Code ring you by itself when it needs permission or is waiting fo
 
 ### What you need
 
-- A place. Join with your email on the join page. It's [free while it launches](https://twring.com/pricing/).
+- A place. Join with your email on the join page. It has a [Free plan](https://twring.com/pricing/).
 
 - Your computer on and awake, with the Twring connector running. If the computer sleeps, Claude Code shows as offline in the app. The connector can be set up to run in the background and start with the computer.
 
@@ -400,7 +400,7 @@ A Twring call works like any other call on your phone, with Bluetooth if you lik
 No. Twring listens only while a call is on, and never records or keeps your audio. The [privacy notice](https://twring.com/privacy) lists everything it does keep.
 
 **Is Twring free?**
-Free while we launch. If that changes, you'll hear it from us first, and nothing is charged without your OK. [Pricing](https://twring.com/pricing/) has the details.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
 
 ---
 
@@ -458,7 +458,7 @@ It uses Codex's own `notify` setting in `~/.codex/config.toml`, and the start of
 
 ### What you need
 
-- A place: join with your email on the join page. Twring is [free while it launches](https://twring.com/pricing/).
+- A place: join with your email on the join page. Twring has a [Free plan](https://twring.com/pricing/).
 
 - Codex signed in on your computer, and Node.js 20 or newer.
 
@@ -495,7 +495,7 @@ Yes: OpenAI's ChatGPT app for iOS lets you start Codex tasks, approve commands a
 No. Twring listens only while a call is on, and never records or keeps your audio. The [privacy notice](https://twring.com/privacy) lists everything it does keep.
 
 **Is Twring free?**
-Free while we launch. If that changes, you'll hear it from us first, and nothing is charged without your OK. [Pricing](https://twring.com/pricing/) has the details.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
 
 ---
 
@@ -605,7 +605,7 @@ No. Only you can approve, by voice or tap on your phone or at the computer, thro
 No. Twring listens only while a call is on, and never records or keeps your audio. The [privacy notice](https://twring.com/privacy) lists everything it does keep.
 
 **Is Twring free?**
-Free while we launch. If that changes, you'll hear it from us first, and nothing is charged without your OK. [Pricing](https://twring.com/pricing/) has the details.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
 
 ---
 
@@ -718,31 +718,57 @@ Source: https://twring.com/pricing/
 
 ## Pricing
 
-Twring is free while we launch. There's no paid plan today, and nothing is ever charged without your OK.
+Start on the Free plan. Plus and Pro give you more voice minutes. Paid plans start on 1 February 2027; until then Twring stays free, with today's daily calling time.
 
-### What's free today
+### Free
 
-- The Twring app on iPhone and Android, open to join with your email.
+$0. 15 voice minutes a month.
 
-- Live calls with your agents: Claude Code, Codex, Hermes, or an agent at its own web address.
+### Plus
 
-- Rings: your agent calls your phone, full screen even when it's locked, when a job is done or needs your OK.
+$9.99 a month (Rs 999). 120 voice minutes a month.
 
-- Chats with each agent, with voice notes and files both ways.
+### Pro
 
-- Letting [Claude, ChatGPT or another AI app](https://twring.com/connector/) ring and message you.
+$19.99 a month (Rs 1,999). 250 voice minutes a month.
 
-There's no phone number to rent and no per-minute phone bill: rings come through the Twring app.
+### Top-up
 
-### Limits while it's free
+$8.99 (Rs 899) for 100 voice minutes. You can buy one on Plus or Pro. Bought minutes never run out, and you keep them on any plan, even after you cancel or move to Free. They go away only if the store refunds the purchase or you delete your account.
 
-- Calling time: each person has a daily amount of calling time. It starts again every day at midnight UTC.
+### On every plan
 
-- A busy day: if Twring's calling time for everyone runs out, new calls wait until midnight UTC. Calls already going keep going.
+- Voice minutes: one set of minutes covers everything you hear and say. A call counts by the clock from when your agent first answers. Listen counts 900 characters read aloud as a minute. A voice note you send counts its length. Minutes start again each month.
 
-- Rings: your agent can ring you a few times an hour at most, so a burst of rings is held back on purpose.
+- All voices on every plan, Free included.
 
-- Access: join with your email. [Get Twring.](https://twring.com/join/)
+- Storage for files in chats: 100 MB on Free, 1 GB on Plus, 5 GB on Pro. Each file can be up to 10 MB.
+
+- No minutes, no rings: when your minutes run out, calls stop and your agents can't ring you until you have minutes again. Chats keep working.
+
+- Fair use: up to 50 calls and 500 chat messages a day, and your agent can ring you a few times an hour at most.
+
+- One free account per phone.
+
+### Try it for 7 days
+
+New accounts from 1 February 2027 get a 7-day trial: up to 30 voice minutes a day, no card needed. After that you're on Free unless you choose Plus or Pro. One trial per person and per phone. If you joined before 1 February 2027, you move to Free on that day.
+
+### Founding price
+
+If you replied to our December email by 20 December 2026, Plus is 20% off for life: $7.99 a month (Rs 799) today. It's for Plus only, not Pro or top-ups.
+
+### Paying and cancelling
+
+- You buy plans and top-ups in the Twring app, through the App Store or Google Play. Nothing is sold on this site.
+
+- Plans renew every month and are charged to your App Store or Google Play account.
+
+- Cancel in the App Store or Google Play at least 24 hours before your plan renews.
+
+- Refunds are handled by Apple or Google under their own rules.
+
+- Prices in rupees include GST. Prices in dollars are plus local tax where applicable. Your store shows the exact price before you pay.
 
 ### What you still pay others for
 
@@ -752,30 +778,34 @@ There's no phone number to rent and no per-minute phone bill: rings come through
 
 ### Running Twring on your own server
 
-Self-hosting is free now. Twring runs a ring service so that locked phones can ring. If a yearly charge for it ever starts, it will be sold on twring.com only, never inside the apps, with at least 30 days' notice by email and the price. Nothing is charged without your OK. [Why self-hosting may have a yearly charge later.](https://twring.com/self-hosting/#yearly-charge)
+Self-hosting is free. If it ever has a price, it will be sold on twring.com only, never inside the apps, with at least 30 days' notice by email. Nothing is charged without your OK. [Why self-hosting may have a yearly charge later.](https://twring.com/self-hosting/#yearly-charge)
 
-### If prices change
-
-If Twring ever has a price, you'll hear it from us first, and nothing is charged without your OK. Questions: support@twring.com.
+Questions: support@twring.com. The full rules are in the [terms](https://twring.com/terms/).
 
 [Get Twring](https://twring.com/join/)
 
 ### Questions
 
 **Is Twring free?**
-Yes, while we launch. There's no paid plan today. If that changes, you'll hear it from us first, and nothing is charged without your OK.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free.
+
+**What is a voice minute?**
+One minute of a call, counted by the clock from when your agent first answers. Having a reply read aloud with Listen counts 900 characters as a minute, and a voice note you send counts its length. All three come out of the same minutes.
+
+**What happens when my minutes run out?**
+Calls stop and your agents can't ring you until you have minutes again: when the next month starts, when you move to a bigger plan, or when you buy a top-up on Plus or Pro. Chats keep working.
+
+**How do I cancel?**
+Cancel in the App Store or Google Play, at least 24 hours before your plan renews. You keep your plan until the end of the month you paid for, then move to Free. Refunds are handled by Apple or Google under their own rules.
 
 **Do I need a Twilio account or a phone number?**
 No. Your agent rings you through the Twring app, so there's no phone number to rent and no per-minute phone bill.
-
-**Is there a limit on calls?**
-Yes. While Twring is free, each person has a daily amount of calling time, and it starts again at midnight UTC. Your agent can also ring you only a few times an hour.
 
 **Does Twring pay for my agent?**
 No. Your agent keeps running on your own account with the company that makes it, so whatever you pay for it today stays the same. Twring handles the calls and chats.
 
 **What does running my own Twring server cost?**
-It's free now. If a yearly charge for the ring service that makes locked phones ring ever starts, it will be sold on twring.com only, never inside the apps, with at least 30 days' notice by email and the price. Nothing is charged without your OK. You also pay for your own server and speech account.
+It's free now. If it ever has a price, it will be sold on twring.com only, never inside the apps, with at least 30 days' notice by email. Nothing is charged without your OK. You also pay for your own server and speech account.
 
 ---
 
@@ -892,7 +922,7 @@ LiveKit carries the live audio. Deepgram, Cartesia and xAI turn speech into text
 
 ### Where Twring is today
 
-On Android (from [twring.com](https://twring.com/downloads/), not yet on Google Play) and iPhone (through TestFlight, not yet on the App Store). It's open to join, and [free while we launch](https://twring.com/pricing/).
+On Android (from [twring.com](https://twring.com/downloads/), not yet on Google Play) and iPhone (through TestFlight, not yet on the App Store). It's open to join, and it has a [Free plan](https://twring.com/pricing/).
 
 ### Contact
 
@@ -1021,7 +1051,7 @@ Twring's guide tells your agent to write each request down during the call and t
 
 #### A call ended early
 
-While we launch there is a daily calling allowance, which resets each day, and each call has a maximum length. If calls drop in other ways, tell us when it happened and which agent it was.
+Each call has a maximum length. Until 1 February 2027 there is also a daily calling allowance, which resets each day; from then, calls use your plan's voice minutes, and a call ends when they run out. If calls drop in other ways, tell us when it happened and which agent it was.
 
 ### Rings
 

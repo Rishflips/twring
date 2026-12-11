@@ -74,6 +74,43 @@ for (const file of pages(SITE)) {
   checked++;
 }
 
+// Paid plans start on 1 February 2027 (ADR-057): no page may still promise a free launch, and a
+// self-host price is never sold in the app (ADR-034). /pricing may only show the approved prices.
+const STALE = [
+  /free while (we|it) launch/i,
+  /no paid plan/i,
+  /paid (yearly )?in the app/i,
+  /told in the app and by email/i,
+];
+const PRICES = new Set([
+  '$0',
+  '$7.99',
+  '$8.99',
+  '$9.99',
+  '$19.99',
+  'Rs 799',
+  'Rs 899',
+  'Rs 999',
+  'Rs 1,999',
+]);
+const textFiles = (dir) =>
+  readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) return textFiles(full);
+    return /\.(html|txt|ts)$/.test(name) && !name.endsWith('.test.ts') ? [full] : [];
+  });
+for (const file of [...textFiles(SITE), ...textFiles('apps/gateway/src/pages')]) {
+  const text = readFileSync(file, 'utf8');
+  for (const pattern of STALE) {
+    const found = text.match(pattern);
+    if (found) fail(`${file}: says "${found[0]}"; paid plans replaced it.`);
+  }
+}
+const pricing = readFileSync(path.join(SITE, 'pricing', 'index.html'), 'utf8');
+for (const [price] of pricing.matchAll(/(\$|Rs |₹)\s?[0-9][0-9,]*(\.[0-9]+)?/g)) {
+  if (!PRICES.has(price)) fail(`pricing/index.html: ${price} is not an approved price.`);
+}
+
 const sitemap = readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8');
 for (const [, loc] of sitemap.matchAll(/<loc>https:\/\/twring\.com\/([^<]*)<\/loc>/g)) {
   // The gateway serves the privacy notice; every other page is a file here.
