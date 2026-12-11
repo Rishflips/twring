@@ -26,3 +26,8 @@ it('says Twring is for adults', () => {
     'Twring is for adults 18 and over.',
   ]);
 });
+
+it('names who handles purchases', () => {
+  expect(text).toContain('RevenueCat');
+  expect(text).toContain('Apple or Google takes the payment');
+});
