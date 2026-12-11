@@ -31,3 +31,9 @@ it('names who handles purchases', () => {
   expect(text).toContain('RevenueCat');
   expect(text).toContain('Apple or Google takes the payment');
 });
+
+it('explains purchases in plain words, with no jargon or em dashes', () => {
+  expect(text).not.toMatch(/entitlement|webhook|MCP|connector/i);
+  expect(text).not.toContain('—');
+  expect(text).toContain('Twring never sees your card');
+});
