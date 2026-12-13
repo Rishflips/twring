@@ -15,6 +15,8 @@ import { AttachmentTray } from './AttachmentTray';
 import type { PreparedFile } from '@/threads/files';
 import Svg, { Path } from 'react-native-svg';
 import { reportClientError, reportVoiceAudioReset } from '@/observability/sentry';
+import { HANG_UP_TO_RECORD } from '../../call/call-audio-guard';
+import { isCallLive, useCallLive } from '@/call/call-live';
 
 export { canSend, composerAction, COMPOSER_LIMIT, micPress } from './composer-state';
 /**
@@ -85,6 +87,11 @@ export function Composer({
   const active = useRef(false);
   const autoStopPromise = useRef<Promise<void> | null>(null);
   const [opacity] = useState(() => new Animated.Value(1));
+  // Resetting the audio mode switches the iOS audio session: never while a call owns it.
+  const resetAudioMode = () =>
+    isCallLive()
+      ? Promise.resolve()
+      : setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
   const stop = async (send: boolean) => {
     if (stopped.current && !autoStopped.current) return;
     stopped.current = true;
@@ -102,11 +109,17 @@ export function Composer({
       setRecording(false);
       active.current = false;
       autoStopped.current = false;
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(
-        (error: unknown) => reportVoiceAudioReset(error),
-      );
+      await resetAudioMode().catch((error: unknown) => reportVoiceAudioReset(error));
     }
   };
+  // A call that starts mid-recording (any agent) takes the mic: drop the note at once.
+  const callLive = useCallLive();
+  useEffect(() => {
+    // stop() sets state only after awaiting the recorder, never synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (callLive && recording) void stop(false).then(() => setNote(HANG_UP_TO_RECORD));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [callLive, recording]);
   useEffect(() => {
     if (!recording) return;
     const timer = setInterval(() => {
@@ -117,7 +130,7 @@ export function Composer({
         autoStopped.current = true;
         autoStopPromise.current = recorder
           .stop()
-          .then(() => setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }))
+          .then(resetAudioMode)
           .catch((error: unknown) => {
             reportClientError('voice_auto_stop', error);
             throw error;
@@ -157,7 +170,7 @@ export function Composer({
           )
             .finally(() => {
               removeRecording(recorder.uri);
-              return setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+              return resetAudioMode();
             })
             .catch((error: unknown) => reportClientError('voice_cleanup', error));
         }
@@ -167,6 +180,11 @@ export function Composer({
   );
   const start = async () => {
     if (starting.current || active.current) return;
+    // A live call owns the audio session: recording would switch it and silence the call.
+    if (isCallLive()) {
+      setNote(HANG_UP_TO_RECORD);
+      return;
+    }
     starting.current = true;
     leftWhileStarting.current = false;
     // Leaving the chat in the middle of starting cancels it: the mic must not record off-screen.
@@ -180,6 +198,11 @@ export function Composer({
       stillHere();
       if (!permission.granted) {
         setNote('Allow the microphone in Settings to send voice notes.');
+        return;
+      }
+      // A call may have started while the permission prompt was up.
+      if (isCallLive()) {
+        setNote(HANG_UP_TO_RECORD);
         return;
       }
       setNote('');
@@ -205,9 +228,7 @@ export function Composer({
       }
       // A recorder left prepared refuses every later start: release it so "Try again" works.
       if (prepared) await recorder.stop().catch(() => undefined);
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(
-        (reason: unknown) => reportVoiceAudioReset(reason),
-      );
+      await resetAudioMode().catch((reason: unknown) => reportVoiceAudioReset(reason));
     } finally {
       starting.current = false;
     }
@@ -309,7 +330,11 @@ export function Composer({
               onPress={
                 canSend(value, fileCount)
                   ? onSend
-                  : () => (micPress(!!askBeforeVoice) === 'ask' ? setAsking(true) : void start())
+                  : () => {
+                      if (isCallLive()) setNote(HANG_UP_TO_RECORD);
+                      else if (micPress(!!askBeforeVoice) === 'ask') setAsking(true);
+                      else void start();
+                    }
               }
               style={[styles.send, { backgroundColor: palette.accent }]}
             >
@@ -322,7 +347,11 @@ export function Composer({
           )}
         </View>
       )}
-      {!!note && <Text style={[styles.note, { color: palette.danger }]}>{note}</Text>}
+      {!!note && (
+        <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.danger }]}>
+          {note}
+        </Text>
+      )}
       {filesAvailable && (
         <AttachSheet
           visible={attachOpen}

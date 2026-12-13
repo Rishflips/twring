@@ -194,10 +194,10 @@ export function segmentText(input: string): TextSegment[] {
   const result: TextSegment[] = [];
   // Numbered groups, not named ones: Hermes leaves `match.groups` empty (device test 2026-10-13).
   // 1 code · 2 link label · 3 link URL · 4 bold
-  // A bare URL never holds a backtick or a double quote: agents wrap URLs in inline code, and
+  // A URL (bare or markdown) never holds a backtick or a double quote: agents wrap URLs in inline code, and
   // iOS refuses to open "http://host`" (TWRING-APP-F).
   const pattern =
-    /```(?:[^\n]*\n)?([\s\S]*?)```|\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>`"]+|\*\*([^*\n]+)\*\*/g;
+    /```(?:[^\n]*\n)?([\s\S]*?)```|\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)`"]+)\)|https?:\/\/[^\s<>`"]+|\*\*([^*\n]+)\*\*/g;
   let cursor = 0;
   for (const match of input.matchAll(pattern)) {
     const index = match.index ?? 0;

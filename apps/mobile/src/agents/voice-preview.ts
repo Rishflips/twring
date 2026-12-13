@@ -1,3 +1,4 @@
+import { HANG_UP_TO_HEAR_SAMPLE } from '../call/call-audio-guard';
 import type { Timers } from '../call/timers';
 
 /** What one native player reports. */
@@ -44,6 +45,8 @@ export class VoicePreview {
     private readonly timers: Timers,
     /** Why a failed sample failed when the server said (a refused own key); undefined if unknown. */
     private readonly probeFailure?: (voiceId: string) => Promise<string | undefined>,
+    /** A live call owns the audio session: no sample may touch it (TWRING-APP-J). */
+    private readonly isCallLive: () => boolean = () => false,
   ) {}
 
   getState = (): VoicePreviewState => this.state;
@@ -69,6 +72,10 @@ export class VoicePreview {
   play(voiceId: string): void {
     this.release();
     const generation = ++this.generation;
+    if (this.isCallLive()) {
+      this.set({ status: 'failed', voiceId, message: HANG_UP_TO_HEAR_SAMPLE });
+      return;
+    }
     const uri = this.sampleUrl(voiceId);
     if (uri === undefined) {
       this.set({ status: 'failed', voiceId });

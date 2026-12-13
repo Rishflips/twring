@@ -246,6 +246,21 @@ describe('CallInterruption.resumeWithoutEnd', () => {
     expect(interruption.getState().paused).toBe(false);
   });
 
+  it('reports unknown context when nothing about the end is known', async () => {
+    let now = 1000;
+    const reports: unknown[] = [];
+    const interruption = new CallInterruption(fakeTarget(), undefined, {
+      now: () => now,
+      onUnrecovered: (context) => reports.push(context),
+    });
+    await interruption.handle('began');
+    now = 3500;
+    interruption.reset();
+    expect(reports).toEqual([
+      { endedBy: 'unknown', pausedMs: 2500, reactivateAttempts: 0, otherCallActive: 'unknown' },
+    ]);
+  });
+
   it('a hang-up while paused ends the interruption without reporting it (TWRING-APP-A)', async () => {
     const { target, interruption, unrecovered } = setup();
     await interruption.handle('began');

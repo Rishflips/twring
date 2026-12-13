@@ -10,6 +10,7 @@ vi.mock('@/theme/fonts', () => ({ font: { caption: 'caption' } }));
 vi.mock('@/components/Icon', () => ({ Icon: vi.fn() }));
 vi.mock('@/api', () => ({ twringApi: vi.fn() }));
 vi.mock('@/platform/secure-store', () => ({ secureStore: {} }));
+vi.mock('@/call/call-live', () => ({ isCallLive: () => false }));
 
 import { ApiError } from '../../api/client';
 

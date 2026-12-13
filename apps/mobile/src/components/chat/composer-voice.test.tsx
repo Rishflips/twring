@@ -11,6 +11,12 @@ const mocks = vi.hoisted(() => ({
   stop: vi.fn(() => Promise.resolve()),
   permission: vi.fn(() => Promise.resolve({ granted: true })),
   focus: undefined as undefined | (() => undefined | (() => void)),
+  live: false,
+  audioMode: vi.fn((_mode: unknown) => Promise.resolve()),
+}));
+vi.mock('@/call/call-live', () => ({
+  isCallLive: () => mocks.live,
+  useCallLive: () => mocks.live,
 }));
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof ReactModule>();
@@ -55,7 +61,7 @@ vi.mock('react-native', () => ({
 vi.mock('expo-audio', () => ({
   AudioModule: { requestRecordingPermissionsAsync: mocks.permission },
   RecordingPresets: { HIGH_QUALITY: {} },
-  setAudioModeAsync: () => Promise.resolve(),
+  setAudioModeAsync: (mode: unknown) => mocks.audioMode(mode),
   useAudioRecorder: () => ({
     prepareToRecordAsync: () => mocks.prepare(),
     record: mocks.record,
@@ -96,6 +102,8 @@ beforeEach(() => {
   mocks.prepare.mockReset().mockImplementation(() => Promise.resolve());
   mocks.stop.mockReset().mockImplementation(() => Promise.resolve());
   onVoiceConsent.mockClear();
+  mocks.live = false;
+  mocks.audioMode.mockClear();
 });
 function render(askBeforeVoice: boolean) {
   mocks.cursor = 0;
@@ -258,5 +266,65 @@ describe('starting a voice note (TWRING-APP-8)', () => {
     await flush();
     await flush();
     expect(mocks.record).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the mic during a call (TWRING-APP-J)', () => {
+  const hangUpNote = (all: ReactElement<Props>[]) =>
+    of(all, 'Text').filter((t) => t.props.children === 'Hang up to record a voice note');
+
+  it('refuses to record while a call is live, and says why', async () => {
+    mocks.permission.mockClear();
+    mocks.live = true;
+    mic(render(false))();
+    mic(render(true))();
+    await flush();
+    expect(mocks.permission).not.toHaveBeenCalled();
+    expect(mocks.record).not.toHaveBeenCalled();
+    expect(card(render(true))).toHaveLength(0);
+    const note = hangUpNote(render(false));
+    expect(note).toHaveLength(1);
+    expect(note[0]?.props.accessibilityLiveRegion).toBe('polite');
+  });
+
+  it('records again once the call has ended', async () => {
+    mocks.live = true;
+    mic(render(false))();
+    mocks.live = false;
+    mic(render(false))();
+    await flush();
+    expect(mocks.record).toHaveBeenCalledOnce();
+  });
+
+  it('a call that starts during the permission prompt records nothing', async () => {
+    let grant: (value: { granted: boolean }) => void = () => undefined;
+    mocks.permission.mockImplementationOnce(
+      () => new Promise<{ granted: boolean }>((resolve) => (grant = resolve)),
+    );
+    mic(render(false))();
+    mocks.live = true;
+    grant({ granted: true });
+    await flush();
+    await flush();
+    expect(mocks.audioMode).not.toHaveBeenCalled();
+    expect(mocks.record).not.toHaveBeenCalled();
+    expect(hangUpNote(render(false))).toHaveLength(1);
+  });
+
+  it('cancelling a note recorded before the call does not touch the call audio', async () => {
+    mic(render(false))();
+    await flush();
+    await flush();
+    expect(mocks.record).toHaveBeenCalledOnce();
+    mocks.audioMode.mockClear();
+    mocks.live = true;
+    const cancel = of(render(false), 'Pressable').find(
+      (p) => p.props.accessibilityLabel === 'Cancel voice note',
+    );
+    (cancel?.props.onPress as () => void)();
+    await flush();
+    await flush();
+    expect(mocks.stop).toHaveBeenCalled();
+    expect(mocks.audioMode).not.toHaveBeenCalled();
   });
 });

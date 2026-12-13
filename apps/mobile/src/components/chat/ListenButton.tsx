@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 
 import { twringApi } from '@/api';
+import { HANG_UP_TO_LISTEN } from '../../call/call-audio-guard';
+import { isCallLive } from '@/call/call-live';
 import { ApiError } from '../../api/client';
 import { apiErrorCopy } from '../../api/errors';
 import { probeSpeech, probeSpeechKeyError } from '../../api/speech-key-probe';
@@ -170,6 +172,12 @@ export function ListenButton({ agentId, messageId, name, autoPlay = false }: Pro
       return;
     }
     stopMessageSpeech();
+    // A live call owns the audio session: Listen would switch it and silence the call.
+    if (isCallLive()) {
+      setFailure(HANG_UP_TO_LISTEN);
+      dispatch('fail');
+      return;
+    }
     const request = ++generation.current;
     current = { owner: owner.current, stop };
     dispatch('load');

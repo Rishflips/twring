@@ -104,7 +104,7 @@ export function callController(): CallController | undefined {
     (detail) => callBreadcrumb({ event: 'audio_route_failed', detail }),
     {
       onRecovered: (via) => callBreadcrumb({ event: 'interruption_recovered', via }),
-      onUnrecovered: () => reportInterruptionUnrecovered(),
+      onUnrecovered: (context) => reportInterruptionUnrecovered(context),
       onReactivateFailed: (attempts, detail) =>
         reportInterruptionReactivateFailed(attempts, detail),
       ...(reactivate !== undefined && {
@@ -130,7 +130,8 @@ export function callController(): CallController | undefined {
   // Route and interruption events are watched for the whole call, screen off included.
   let stopWatching: (() => void) | undefined;
   // ended: the call closed normally (hang-up), so a pending interruption is not reported.
-  const watch = (active: boolean, ended = false) => {
+  // endedBy: the failure code when the call failed, for an unrecovered interruption report.
+  const watch = (active: boolean, ended = false, endedBy?: string) => {
     if (active && stopWatching === undefined) {
       const offRoutes = audioRoutePlatform.watch?.(() => void audioRoutes.refresh());
       const offInterruption = callInterruptionPlatform.watch?.((phase) => {
@@ -143,7 +144,7 @@ export function callController(): CallController | undefined {
     } else if (!active && stopWatching !== undefined) {
       stopWatching();
       stopWatching = undefined;
-      interruption.reset({ reportUnrecovered: !ended });
+      interruption.reset({ reportUnrecovered: !ended, ...(endedBy !== undefined && { endedBy }) });
     }
   };
 
@@ -162,7 +163,11 @@ export function callController(): CallController | undefined {
     const feedback = feedbackFor(previous, next);
     if (feedback !== undefined) playCallFeedback(feedback);
     if (isActive(previous) && !isActive(next)) audioRoutes.reset();
-    watch(isActive(next), next.status === 'ENDED');
+    watch(
+      isActive(next),
+      next.status === 'ENDED',
+      next.status === 'FAILED' ? next.error.code : undefined,
+    );
     previous = next;
   });
   disposeController = () => {

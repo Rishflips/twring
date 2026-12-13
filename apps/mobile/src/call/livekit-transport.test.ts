@@ -360,3 +360,48 @@ describe('LiveKitCallTransport microphone restart', () => {
     await expect(transport.restartMicrophone()).resolves.toBeUndefined();
   });
 });
+
+describe('LiveKitCallTransport downlink stats', () => {
+  it('drops a stats read that finishes after disconnect (audit M5)', async () => {
+    const { RemoteAudioTrack } = await import('livekit-client');
+    const transport = new LiveKitCallTransport();
+    const events: TransportEvent[] = [];
+    await transport.connect(PARAMS, (event) => events.push(event), new AbortController().signal);
+    const pending: ((stats: object) => void)[] = [];
+    const track = Object.assign(Object.create(RemoteAudioTrack.prototype) as object, {
+      getReceiverStats: () => new Promise<object>((resolve) => pending.push(resolve)),
+    });
+    rooms[0].remoteParticipants.set(GATEWAY_IDENTITY, {
+      audioLevel: 0,
+      audioTrackPublications: new Map([['a', { track }]]),
+    } as unknown as { audioLevel: number });
+
+    vi.advanceTimersByTime(5000);
+    pending.shift()?.({ packetsReceived: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    vi.advanceTimersByTime(5000);
+    expect(pending).toHaveLength(1);
+    await transport.disconnect();
+    pending.shift()?.({ packetsReceived: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events.filter((event) => event.type === 'downlink_stats')).toEqual([]);
+  });
+
+  it('reports stats while the call is up', async () => {
+    const { RemoteAudioTrack } = await import('livekit-client');
+    const transport = new LiveKitCallTransport();
+    const events: TransportEvent[] = [];
+    await transport.connect(PARAMS, (event) => events.push(event), new AbortController().signal);
+    let n = 0;
+    const track = Object.assign(Object.create(RemoteAudioTrack.prototype) as object, {
+      getReceiverStats: () => Promise.resolve({ packetsReceived: (n += 1) }),
+    });
+    rooms[0].remoteParticipants.set(GATEWAY_IDENTITY, {
+      audioLevel: 0,
+      audioTrackPublications: new Map([['a', { track }]]),
+    } as unknown as { audioLevel: number });
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(events.some((event) => event.type === 'downlink_stats')).toBe(true);
+    await transport.disconnect();
+  });
+});

@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import type { ErrorEvent } from '@sentry/react-native';
 import { AppState, Platform } from 'react-native';
 
+import type { UnrecoveredContext } from '@/call/call-interruption';
 import type { CallTelemetryEvent } from '@/call/controller';
 import type { MobileEnvResult } from '@/config/env';
 import { clientErrorMessage } from './scrub';
@@ -198,13 +199,19 @@ export function reportAudioEvent(event: Record<string, unknown>): void {
 }
 
 /** A call ended while still paused by an interruption that never ended or recovered. No user data. */
-export function reportInterruptionUnrecovered(): void {
+export function reportInterruptionUnrecovered(context: UnrecoveredContext): void {
   if (!enabled) return;
   Sentry.addBreadcrumb({ category: 'call', level: 'warning', message: 'interruption_unrecovered' });
   Sentry.captureMessage('call_audio_interruption_unrecovered', {
     level: 'warning',
     fingerprint: ['{{ default }}', 'call_audio_interruption_unrecovered'],
-    tags: { platform: Platform.OS, appState: AppState.currentState },
+    tags: {
+      platform: Platform.OS,
+      appState: AppState.currentState,
+      endedBy: context.endedBy.slice(0, 40),
+      otherCallActive: context.otherCallActive,
+    },
+    extra: { pausedMs: context.pausedMs, reactivateAttempts: context.reactivateAttempts },
   });
 }
 
