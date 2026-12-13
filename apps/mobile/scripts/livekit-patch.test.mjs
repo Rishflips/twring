@@ -120,6 +120,8 @@ function rnTimers() {
   };
   return {
     now: () => now,
+    /** Timers still armed. */
+    pending: () => timers.size,
     CriticalTimers: {
       setTimeout: (fn, ms) => add(fn, ms, false),
       setInterval: (fn, ms) => add(fn, ms, true),
@@ -144,8 +146,10 @@ function rnTimers() {
 function shippedPing(timers) {
   const source = readFileSync(join(dist, 'livekit-client.esm.mjs'), 'utf8');
   const start = source.indexOf('  resetPingTimeout() {');
-  const end = source.indexOf('  clearPingInterval() {', start);
+  const clear = source.indexOf('  clearPingInterval() {', start);
+  const end = source.indexOf('\n  }\n', clear) + '\n  }'.length;
   expect(start).toBeGreaterThan(-1);
+  expect(clear).toBeGreaterThan(start);
   expect(end).toBeGreaterThan(start);
   class FakeDate {
     static now() {
@@ -161,17 +165,17 @@ function shippedPing(timers) {
   });
   const server = { up: true };
   const closes = [];
+  const infos = [];
   const client = Object.assign(new Methods(), {
     pingTimeoutDuration: 15,
     pingIntervalDuration: 5,
-    log: { warn: () => undefined, debug: () => undefined, info: () => undefined },
-    clearPingInterval: () => undefined,
+    log: { warn: () => undefined, debug: () => undefined, info: (message) => infos.push(message) },
     handleOnClose: (reason) => closes.push(reason),
     sendPing() {
       if (server.up) timers.CriticalTimers.setTimeout(() => client.resetPingTimeout(), 100);
     },
   });
-  return { client, server, closes, timers };
+  return { client, server, closes, infos, timers };
 }
 
 describe('livekit-client ping timeout after Android background (patched)', () => {
@@ -205,6 +209,34 @@ describe('livekit-client ping timeout after Android background (patched)', () =>
     timers.foreground(20_000);
     expect(closes).toEqual([]);
     timers.foreground(20_100); // 15 s after the last pong, as before the patch
+    expect(closes).toEqual(['ping timeout']);
+  });
+
+  // After hang-up livekit tears the signal down (clearPingInterval), but a signal message that is
+  // still in flight re-arms the ping timeout (handleSignalResponse calls resetPingTimeout). With no
+  // pings going out, the patched timeout used to re-arm itself every 15 s for as long as the app ran
+  // (Moto g86, Twring Staging b73, 2026-12-13): one more timer for every call made.
+  it('stays stopped once the signal was torn down', () => {
+    const { client, closes, infos, timers } = shippedPing(rnTimers());
+    client.startPingInterval();
+    timers.foreground(6_000);
+    client.clearPingInterval(); // hang-up
+    client.resetPingTimeout(); // a late signal message
+    timers.foreground(120_000);
+    expect(infos).toEqual([]);
+    expect(closes).toEqual([]);
+    expect(timers.pending()).toBe(0);
+  });
+
+  it('pings and times out again after a reconnect', () => {
+    const { client, server, closes, timers } = shippedPing(rnTimers());
+    client.startPingInterval();
+    timers.foreground(6_000);
+    client.clearPingInterval(); // reconnect starts
+    client.startPingInterval(); // signal connected again
+    timers.foreground(12_000);
+    server.up = false;
+    timers.foreground(40_000);
     expect(closes).toEqual(['ping timeout']);
   });
 });

@@ -7,6 +7,9 @@ description: The pnpm patches Twring carries on livekit-client and react-native-
 
 `patchedDependencies` in the pnpm workspace config lists each patch and the exact version it applies to. Each patch has a test among the mobile app's scripts: `git ls-files '*patch.test.mjs'`.
 
+A worktree installed before a patch changed still has the old package: its patch tests then run against unpatched code. Run `pnpm install --frozen-lockfile` in the worktree before trusting them.
+
 - **livekit-client:** Metro bundles only its ESM build, so patch only that file. Upgrading livekit-client means checking upstream for each fix and remaking the patch.
   - Android pauses React Native's JS timers while the app is in the background (a call keeps running, its timers do not). On return every overdue timer fires in one batch, so a JS timeout fires before the reply it waits for can arrive. That made livekit's signal ping timeout close a healthy connection and show a false "Reconnecting..." (fixed in the patch: it closes only after pings went unanswered). Suspect this for any status glitch right after a call returns to the screen.
+  - A timer the patch re-arms must stop when livekit tears the signal down. The first version of that fix kept re-arming the ping timeout after every hang-up, because a late signal message armed it again (Twring Staging b70 to b73, seen in the moto's logcat as "ping timeout while pings were paused" every 15 s after a call). Test the teardown path for any timer you add.
 - **react-native-reanimated:** patched for software-mansion/react-native-reanimated#10435 until the app is on 4.8 or newer. An upgrade means checking upstream and remaking or dropping the patch.
