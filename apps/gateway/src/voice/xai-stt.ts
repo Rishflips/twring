@@ -135,7 +135,7 @@ class XaiSttSession implements SttSession {
       this.finished?.();
       if (this.closing === undefined && !this.errored) {
         this.errored = true;
-        this.onEvent({ type: 'error', error: closeError(code) });
+        this.onEvent({ type: 'error', error: closeError(code, 'xai') });
       }
     });
     socket.onError(() => {
@@ -200,7 +200,15 @@ class XaiSttSession implements SttSession {
   private notReady(): void {
     if (this.started || this.errored || this.closing !== undefined) return;
     this.errored = true;
-    this.onEvent({ type: 'error', error: { code: 'connection_lost', recoverable: true } });
+    this.onEvent({
+      type: 'error',
+      error: {
+        code: 'connection_lost',
+        recoverable: true,
+        provider: 'xai',
+        reason: 'connect_timeout',
+      },
+    });
     this.pending = [];
     if (this.socket.isOpen) this.socket.close(1000);
   }
@@ -233,7 +241,15 @@ class XaiSttSession implements SttSession {
     try {
       json = JSON.parse(text);
     } catch {
-      this.onEvent({ type: 'error', error: { code: 'protocol_error', recoverable: true } });
+      this.onEvent({
+        type: 'error',
+        error: {
+          code: 'protocol_error',
+          recoverable: true,
+          provider: 'xai',
+          reason: 'malformed_message',
+        },
+      });
       return;
     }
     const parsed = messageSchema.safeParse(json);
@@ -261,8 +277,13 @@ class XaiSttSession implements SttSession {
         this.onEvent({
           type: 'error',
           error: auth
-            ? { code: 'auth_failed', recoverable: false }
-            : { code: 'connection_lost', recoverable: true },
+            ? { code: 'auth_failed', recoverable: false, provider: 'xai', reason: 'error_frame' }
+            : {
+                code: 'connection_lost',
+                recoverable: true,
+                provider: 'xai',
+                reason: 'error_frame',
+              },
         });
         return;
       }

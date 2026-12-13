@@ -121,7 +121,12 @@ class XaiTtsSession implements TtsSession {
   ) {
     socket.onMessage((data) => {
       if (this.closing) return;
-      if (typeof data !== 'string') return this.fail({ code: 'protocol_error', recoverable: true });
+      if (typeof data !== 'string')
+        return this.fail({
+          code: 'protocol_error',
+          recoverable: true,
+          reason: 'malformed_message',
+        });
       this.handleMessage(data);
     });
     socket.onClose((code) => {
@@ -131,7 +136,7 @@ class XaiTtsSession implements TtsSession {
       const generationId = this.active?.generationId;
       this.active?.cancelPause?.();
       this.active = undefined;
-      this.onEvent({ type: 'error', generationId, error: closeError(code) });
+      this.onEvent({ type: 'error', generationId, error: closeError(code, 'xai') });
     });
     socket.onError(() => {
       // A close event always follows; it carries the classification.
@@ -244,7 +249,7 @@ class XaiTtsSession implements TtsSession {
     return this.timer(() => {
       this.cancelClearTimer = undefined;
       // Never re-accept audio on a guess: a fresh socket is the only clean state.
-      this.fail({ code: 'connection_lost', recoverable: true });
+      this.fail({ code: 'connection_lost', recoverable: true, reason: 'interrupt_ack_timeout' });
     }, XAI_CLEAR_TIMEOUT_MS);
   }
 
@@ -262,10 +267,11 @@ class XaiTtsSession implements TtsSession {
     try {
       json = JSON.parse(text);
     } catch {
-      return this.fail({ code: 'protocol_error', recoverable: true });
+      return this.fail({ code: 'protocol_error', recoverable: true, reason: 'malformed_message' });
     }
     const parsed = serverMessageSchema.safeParse(json);
-    if (!parsed.success) return this.fail({ code: 'protocol_error', recoverable: true });
+    if (!parsed.success)
+      return this.fail({ code: 'protocol_error', recoverable: true, reason: 'malformed_message' });
     const message = parsed.data;
     switch (message.type) {
       case 'audio.delta':
@@ -286,12 +292,12 @@ class XaiTtsSession implements TtsSession {
         return;
       case 'error': {
         if (typeof message.message === 'string' && isXaiKeyProblem(message.message)) {
-          return this.fail({ code: 'auth_failed', recoverable: false });
+          return this.fail({ code: 'auth_failed', recoverable: false, reason: 'error_frame' });
         }
         // Refusal wording without the key ("Forbidden", a content policy refusal) may or may not
         // mean the key: end the session so the pipeline's reconnect handshake decides.
         if (typeof message.message === 'string' && REFUSAL_WORDING.test(message.message)) {
-          return this.fail({ code: 'connection_lost', recoverable: true });
+          return this.fail({ code: 'connection_lost', recoverable: true, reason: 'error_frame' });
         }
         const generation = this.active;
         if (generation === undefined) return;
@@ -300,7 +306,12 @@ class XaiTtsSession implements TtsSession {
         this.onEvent({
           type: 'generation_error',
           generationId: generation.generationId,
-          error: { code: 'provider_error', recoverable: true },
+          error: {
+            code: 'provider_error',
+            recoverable: true,
+            provider: 'xai',
+            reason: 'error_frame',
+          },
         });
         return;
       }
@@ -313,7 +324,8 @@ class XaiTtsSession implements TtsSession {
     const generation = this.active;
     if (this.pendingClears > 0 || generation === undefined || data === undefined) return;
     // Buffer.from skips characters that are not base64: garbage would play as noise.
-    if (!BASE64.test(data)) return this.fail({ code: 'protocol_error', recoverable: true });
+    if (!BASE64.test(data))
+      return this.fail({ code: 'protocol_error', recoverable: true, reason: 'malformed_message' });
     const decoded = Buffer.from(data, 'base64');
     const carried = generation.carry === undefined ? 0 : 1;
     const total = decoded.byteLength + carried;
@@ -341,6 +353,6 @@ class XaiTtsSession implements TtsSession {
     this.active?.cancelPause?.();
     this.active = undefined;
     if (this.socket.isOpen) this.socket.close(1011);
-    this.onEvent({ type: 'error', generationId, error });
+    this.onEvent({ type: 'error', generationId, error: { provider: 'xai', ...error } });
   }
 }

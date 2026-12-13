@@ -8,6 +8,8 @@ import {
   type SttProvider,
   type SttSession,
   type VoiceError,
+  type VoiceProviderSlug,
+  providerCodeOf,
 } from './types';
 import { isKeyRefusal } from './key-refusal';
 import {
@@ -37,7 +39,14 @@ const turnInfoSchema = z.object({
 });
 /** A word below this confidence counts as a low-confidence word. */
 const LOW_CONFIDENCE = 0.5;
-const errorSchema = z.object({ type: z.literal('Error') });
+const errorSchema = z.object({ type: z.literal('Error'), code: z.unknown().optional() });
+
+const malformed: VoiceError = {
+  code: 'protocol_error',
+  recoverable: true,
+  provider: 'deepgram',
+  reason: 'malformed_message',
+};
 
 export interface DeepgramSttOptions {
   apiKey: string;
@@ -56,9 +65,13 @@ export interface DeepgramSttOptions {
 }
 
 /** Handshake failures surface as errors like "Unexpected server response: 401". */
-export function connectError(error: unknown): VoiceError {
+export function connectError(error: unknown, provider?: VoiceProviderSlug): VoiceError {
   const status = handshakeStatus(error);
-  const withStatus = status === undefined ? {} : { providerStatus: status };
+  const withStatus = {
+    reason: 'connect_failed' as const,
+    ...(provider && { provider }),
+    ...(status !== undefined && { providerStatus: status }),
+  };
   if (isKeyRefusal(status)) return { code: 'auth_failed', recoverable: false, ...withStatus };
   return { code: 'connection_lost', recoverable: true, ...withStatus };
 }
@@ -99,7 +112,7 @@ export function createDeepgramStt(options: DeepgramSttOptions): SttProvider {
       try {
         await waitForOpen(socket, signal);
       } catch (error) {
-        throw new VoiceProviderError(connectError(error));
+        throw new VoiceProviderError(connectError(error, 'deepgram'));
       }
       return new DeepgramSttSession(socket, onEvent);
     },
@@ -120,7 +133,7 @@ class DeepgramSttSession implements SttSession {
       if (typeof data === 'string') this.handleMessage(data);
     });
     socket.onClose((code) => {
-      if (!this.closing) this.onEvent({ type: 'error', error: closeError(code) });
+      if (!this.closing) this.onEvent({ type: 'error', error: closeError(code, 'deepgram') });
     });
     socket.onError(() => {
       // A close event always follows; it carries the classification.
@@ -163,11 +176,22 @@ class DeepgramSttSession implements SttSession {
     try {
       json = JSON.parse(text);
     } catch {
-      this.onEvent({ type: 'error', error: { code: 'protocol_error', recoverable: true } });
+      this.onEvent({ type: 'error', error: malformed });
       return;
     }
-    if (errorSchema.safeParse(json).success) {
-      this.onEvent({ type: 'error', error: { code: 'provider_error', recoverable: true } });
+    const failure = errorSchema.safeParse(json);
+    if (failure.success) {
+      const providerCode = providerCodeOf(failure.data.code);
+      this.onEvent({
+        type: 'error',
+        error: {
+          code: 'provider_error',
+          recoverable: true,
+          provider: 'deepgram',
+          reason: 'error_frame',
+          ...(providerCode !== undefined && { providerCode }),
+        },
+      });
       return;
     }
     const turn = turnInfoSchema.safeParse(json);

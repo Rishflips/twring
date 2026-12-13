@@ -179,7 +179,7 @@ describe('xAI streaming STT', () => {
   it('emits connection_lost and closes when transcript.created never comes', async () => {
     const { socket, events, timers } = await openStt();
     timers.find((t) => t.ms === 5000)!.fire();
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', error: { code: 'connection_lost', recoverable: true } },
     ]);
     expect(socket.isOpen).toBe(false);
@@ -213,14 +213,14 @@ describe('xAI streaming STT', () => {
   ])('error %s maps to %s', async (message, code, recoverable) => {
     const { socket, events } = await openStt();
     socket.receive({ type: 'error', message });
-    expect(events).toEqual([{ type: 'error', error: { code, recoverable } }]);
+    expect(events).toMatchObject([{ type: 'error', error: { code, recoverable } }]);
   });
 
   it('still reports an error whose message is null or oversized', async () => {
     for (const message of [null, 'x'.repeat(10_000)]) {
       const { socket, events } = await openStt();
       socket.receive({ type: 'error', message });
-      expect(events).toEqual([
+      expect(events).toMatchObject([
         { type: 'error', error: { code: 'connection_lost', recoverable: true } },
       ]);
     }
@@ -264,14 +264,16 @@ describe('xAI streaming STT', () => {
     const { socket, events } = await openStt();
     socket.receive({ type: 'error', message: 'Unauthorized: invalid API key' });
     socket.drop(1011);
-    expect(events).toEqual([{ type: 'error', error: { code: 'auth_failed', recoverable: false } }]);
+    expect(events).toMatchObject([
+      { type: 'error', error: { code: 'auth_failed', recoverable: false } },
+    ]);
   });
 
   it('maps other errors to recoverable connection_lost', async () => {
     const { socket, events } = await openStt();
     socket.receive({ type: 'error', message: 'internal hiccup' });
     socket.drop(1011);
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', error: { code: 'connection_lost', recoverable: true } },
     ]);
   });
@@ -279,7 +281,7 @@ describe('xAI streaming STT', () => {
   it('reports an unexpected close', async () => {
     const { socket, events } = await openStt();
     socket.drop(1006);
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', error: { code: 'connection_lost', recoverable: true } },
     ]);
   });
@@ -298,7 +300,7 @@ describe('xAI streaming STT', () => {
     factory.sockets[0]!.rejectConnection(`Unexpected server response: ${status}`);
     const error = await opening.catch((e: unknown) => e);
     expect(error).toBeInstanceOf(VoiceProviderError);
-    expect((error as VoiceProviderError).error).toEqual({ code, recoverable });
+    expect((error as VoiceProviderError).error).toMatchObject({ code, recoverable });
     expect((error as Error).message).not.toContain(KEY);
   });
 
@@ -309,7 +311,7 @@ describe('xAI streaming STT', () => {
   ])('error message %j maps to %s', async (message, code, recoverable) => {
     const { socket, events } = await openStt();
     socket.receive({ type: 'error', message });
-    expect(events).toEqual([{ type: 'error', error: { code, recoverable } }]);
+    expect(events).toMatchObject([{ type: 'error', error: { code, recoverable } }]);
   });
 
   it('close before ready reports no error', async () => {
@@ -347,7 +349,7 @@ describe('xAI streaming STT', () => {
     socket.receive('not json');
     socket.receive({ type: 'transcript.done' });
     socket.receive({ type: 'something.new' });
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', error: { code: 'protocol_error', recoverable: true } },
     ]);
   });

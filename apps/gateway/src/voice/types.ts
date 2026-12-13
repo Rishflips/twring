@@ -18,6 +18,38 @@ export interface VoiceError {
    * log: it says why (bad request, rate limit, outage) without the provider's message text.
    */
   providerStatus?: number;
+  /** Which provider failed, when the adapter knows. Diagnostics only. */
+  provider?: VoiceProviderSlug;
+  /** Where the failure was detected, so a log line says why without provider text. */
+  reason?: VoiceErrorReason;
+  /**
+   * The provider's own short machine code (e.g. a Deepgram `err_code`), when it sent one. Only
+   * codes that pass `providerCodeOf` are kept: never message text.
+   */
+  providerCode?: string;
+  /** The WebSocket close code, when the failure was a socket close. */
+  closeCode?: number;
+}
+
+/** Provider slugs carried on `VoiceError.provider`. */
+export type VoiceProviderSlug = 'deepgram' | 'cartesia' | 'xai';
+
+/** Fixed slugs for where a voice failure was detected (logged as `reason`). */
+export type VoiceErrorReason =
+  | 'connect_failed' // the socket or handshake did not open
+  | 'connect_timeout' // the socket opened but the session never became ready
+  | 'socket_close' // the provider closed an open socket
+  | 'error_frame' // the provider sent an error message
+  | 'malformed_message' // a message did not parse or match its schema
+  | 'interrupt_ack_timeout' // an Interrupt was not acknowledged in time
+  | 'watchdog' // the pipeline saw no audio for a generation in time
+  | 'failover_exhausted'; // every voice in a failover chain failed
+
+const PROVIDER_CODE = /^[A-Za-z0-9_.-]{1,32}$/;
+
+/** A provider's short machine code, or undefined when it looks like anything else (e.g. text). */
+export function providerCodeOf(value: unknown): string | undefined {
+  return typeof value === 'string' && PROVIDER_CODE.test(value) ? value : undefined;
 }
 
 /** Per-word recognition confidence over a turn (diagnostics only; never drives behavior). */
@@ -96,11 +128,16 @@ export interface TtsProvider {
 }
 
 /** Maps a WebSocket close to a Twring error. 1008/4001-4003 are auth/policy rejections. */
-export function closeError(code: number): VoiceError {
+export function closeError(code: number, provider?: VoiceProviderSlug): VoiceError {
+  const detail = {
+    reason: 'socket_close' as const,
+    closeCode: code,
+    ...(provider && { provider }),
+  };
   if (code === 1008 || (code >= 4001 && code <= 4003)) {
-    return { code: 'auth_failed', recoverable: false };
+    return { code: 'auth_failed', recoverable: false, ...detail };
   }
-  return { code: 'connection_lost', recoverable: true };
+  return { code: 'connection_lost', recoverable: true, ...detail };
 }
 
 /** Thrown by `open()` when a provider session cannot be established. */

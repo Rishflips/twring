@@ -9,26 +9,26 @@ describe('xaiConnectError', () => {
       400,
       '{"code":"Client specified an invalid argument","error":"Incorrect API key provided."}',
     );
-    expect(xaiConnectError(error)).toEqual({ code: 'auth_failed', recoverable: false });
+    expect(xaiConnectError(error)).toMatchObject({ code: 'auth_failed', recoverable: false });
   });
 
   it('any other 400 stays a bad request', () => {
-    expect(xaiConnectError(new HandshakeRefusedError(400, '{"error":"bad voice"}'))).toEqual({
+    expect(xaiConnectError(new HandshakeRefusedError(400, '{"error":"bad voice"}'))).toMatchObject({
       code: 'provider_error',
       recoverable: false,
     });
-    expect(xaiConnectError(new Error('Unexpected server response: 400'))).toEqual({
+    expect(xaiConnectError(new Error('Unexpected server response: 400'))).toMatchObject({
       code: 'provider_error',
       recoverable: false,
     });
   });
 
   it('401 is still a refused key and 503 still retryable', () => {
-    expect(xaiConnectError(new HandshakeRefusedError(401, ''))).toEqual({
+    expect(xaiConnectError(new HandshakeRefusedError(401, ''))).toMatchObject({
       code: 'auth_failed',
       recoverable: false,
     });
-    expect(xaiConnectError(new HandshakeRefusedError(503, ''))).toEqual({
+    expect(xaiConnectError(new HandshakeRefusedError(503, ''))).toMatchObject({
       code: 'connection_lost',
       recoverable: true,
     });

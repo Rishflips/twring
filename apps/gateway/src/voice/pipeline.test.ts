@@ -8,7 +8,7 @@ import { createDeepgramTts } from './deepgram-tts';
 import { createFailoverTts } from './failover-tts';
 import { VoicePipeline, resumeOffset } from './pipeline';
 import { FakeSttProvider, FakeTtsProvider, fakeSocketFactory } from './testing';
-import { VoiceProviderError, type SttProvider, type TtsProvider } from './types';
+import { VoiceProviderError, closeError, type SttProvider, type TtsProvider } from './types';
 
 describe('VoicePipeline first connection', () => {
   const lost = { code: 'connection_lost', recoverable: true } as const;
@@ -1059,6 +1059,42 @@ describe('VoicePipeline answers that never make a sound', () => {
     answerFails();
     const logged = logger.events.find((e) => e.fields.event === 'tts_generation_error');
     expect(logged?.fields).toMatchObject({ error_code: 'provider_error', provider_status: 429 });
+    await pipeline.close();
+  });
+
+  it('logs which provider dropped, why, and the close code for a TTS socket close', async () => {
+    const tts = new FakeTtsProvider();
+    const logger = recordingLogger();
+    const pipeline = new VoicePipeline({
+      callId: 'call_aaaaaaaaaaaaaaaaaaaa',
+      stt: new FakeSttProvider(),
+      tts,
+      scheduler: new ManualScheduler(),
+      logger,
+      onUserSpeechStarted: () => undefined,
+      onUserSpeechDiscarded: () => undefined,
+      onUserTurn: () => undefined,
+      onCaption: () => undefined,
+      onSpeech: () => undefined,
+      playFrames: () => undefined,
+      stopPlayback: () => 0,
+      onFatal: () => undefined,
+    });
+    await pipeline.start();
+    const id = pipeline.beginSpeech(0);
+    pipeline.appendSpeech(id, 'Hello.');
+    tts.send({ type: 'error', generationId: id, error: closeError(1006, 'deepgram') });
+    const logged = logger.events.find((e) => e.fields.event === 'tts_error');
+    expect(logged?.fields).toMatchObject({
+      event: 'tts_error',
+      call_id: 'call_aaaaaaaaaaaaaaaaaaaa',
+      error_code: 'connection_lost',
+      provider: 'deepgram',
+      reason: 'socket_close',
+      close_code: 1006,
+      reconnects: 0,
+    });
+    expect(logged?.fields).not.toHaveProperty('provider_code');
     await pipeline.close();
   });
 

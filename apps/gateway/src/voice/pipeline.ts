@@ -718,7 +718,7 @@ export class VoicePipeline {
             this.suspendSpeech(active);
           else this.failSpeech(active, active.firstAudioLogged);
         }
-        this.handleProviderError('tts', event.error);
+        this.handleProviderError('tts', event.error, event.generationId);
         return;
       }
       case 'generation_error': {
@@ -728,10 +728,7 @@ export class VoicePipeline {
             event: 'tts_generation_error',
             call_id: this.options.callId,
             generation_id: event.generationId,
-            error_code: event.error.code,
-            ...(event.error.providerStatus !== undefined && {
-              provider_status: event.error.providerStatus,
-            }),
+            ...errorFields(event.error),
           },
           'voice provider generation error',
         );
@@ -826,7 +823,11 @@ export class VoicePipeline {
       return;
     }
     tts.cancel(active.ttsId);
-    this.generationFailed(active, { code: 'provider_error', recoverable: true });
+    this.generationFailed(active, {
+      code: 'provider_error',
+      recoverable: true,
+      reason: 'watchdog',
+    });
   }
 
   private play(
@@ -948,13 +949,18 @@ export class VoicePipeline {
     });
   }
 
-  private handleProviderError(which: 'stt' | 'tts', error: VoiceError): void {
+  private handleProviderError(
+    which: 'stt' | 'tts',
+    error: VoiceError,
+    generationId?: string,
+  ): void {
     this.options.logger.warn(
       {
         event: `${which}_error`,
         call_id: this.options.callId,
-        error_code: error.code,
-        ...(error.providerStatus !== undefined && { provider_status: error.providerStatus }),
+        ...errorFields(error),
+        ...(generationId !== undefined && { generation_id: generationId }),
+        reconnects: this.reconnects[which],
       },
       'voice provider error',
     );
@@ -1052,4 +1058,16 @@ function clip(text: string): string {
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/** A provider error as log fields: machine codes only, never provider text (types.ts). */
+function errorFields(error: VoiceError): Record<string, string | number> {
+  return {
+    error_code: error.code,
+    ...(error.providerStatus !== undefined && { provider_status: error.providerStatus }),
+    ...(error.provider !== undefined && { provider: error.provider }),
+    ...(error.reason !== undefined && { reason: error.reason }),
+    ...(error.providerCode !== undefined && { provider_code: error.providerCode }),
+    ...(error.closeCode !== undefined && { close_code: error.closeCode }),
+  };
 }

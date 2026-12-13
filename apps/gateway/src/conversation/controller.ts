@@ -1809,8 +1809,16 @@ export class ConversationController {
     this.log('agent_request_started', { turn_id: turn.id, text_chars: turn.userText.length });
     this.timer(turn, 'total', this.timeouts.totalMs);
     this.timer(turn, 'firstEvent', this.timeouts.firstEventMs);
+    // Diagnostics for a stream that fails or ends early: every event the adapter yielded.
+    let eventsSeen = 0;
+    const streamFields = () => ({
+      adapter: adapter.name,
+      elapsed_ms: this.since(turn),
+      events_seen: eventsSeen,
+    });
     try {
       for await (const event of adapter.sendTurn(userTurn, turn.controller.signal)) {
+        eventsSeen += 1;
         // Superseded, or already finished by Twring (timeout): anything the agent sends now is ignored.
         if (this.turn !== turn || turn.agentDone) return;
         const result = guard.accept(event);
@@ -1827,7 +1835,7 @@ export class ConversationController {
       }
       // The stream ended without `done` or `error`: the agent never said it finished.
       if (this.turn === turn && !turn.agentDone) {
-        this.log('agent_stream_incomplete', { turn_id: turn.id });
+        this.log('agent_stream_incomplete', { turn_id: turn.id, ...streamFields() });
         this.finishAgent(turn, 'failed');
       }
     } catch (error) {
@@ -1838,6 +1846,8 @@ export class ConversationController {
           event: 'agent_stream_failed',
           call_id: this.options.callId,
           turn_id: turn.id,
+          ...streamFields(),
+          ...(isAdapterError(error) && { code: error.code }),
           err: toSafeError(error),
         },
         'agent stream failed',

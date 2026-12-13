@@ -94,7 +94,7 @@ export function createCartesiaTts(options: CartesiaTtsOptions): TtsProvider {
       try {
         await waitForOpen(socket, signal);
       } catch (error) {
-        throw new VoiceProviderError(connectError(error));
+        throw new VoiceProviderError(connectError(error, 'cartesia'));
       }
       const session = new CartesiaTtsSession(socket, onEvent, options);
       session.startKeepalive(every);
@@ -133,7 +133,12 @@ class CartesiaTtsSession implements TtsSession {
     socket.onMessage((data) => {
       if (this.closing) return;
       // Cartesia sends JSON text frames only; binary is unexpected.
-      if (typeof data !== 'string') return this.fail({ code: 'protocol_error', recoverable: true });
+      if (typeof data !== 'string')
+        return this.fail({
+          code: 'protocol_error',
+          recoverable: true,
+          reason: 'malformed_message',
+        });
       this.handleMessage(data);
     });
     socket.onClose((code) => {
@@ -142,7 +147,7 @@ class CartesiaTtsSession implements TtsSession {
       this.stopTimers();
       const generationId = this.active?.generationId;
       this.active = undefined;
-      this.onEvent({ type: 'error', generationId, error: closeError(code) });
+      this.onEvent({ type: 'error', generationId, error: closeError(code, 'cartesia') });
     });
     socket.onError(() => {
       // A close event always follows; it carries the classification.
@@ -236,10 +241,11 @@ class CartesiaTtsSession implements TtsSession {
     try {
       json = JSON.parse(text);
     } catch {
-      return this.fail({ code: 'protocol_error', recoverable: true });
+      return this.fail({ code: 'protocol_error', recoverable: true, reason: 'malformed_message' });
     }
     const parsed = serverMessageSchema.safeParse(json);
-    if (!parsed.success) return this.fail({ code: 'protocol_error', recoverable: true });
+    if (!parsed.success)
+      return this.fail({ code: 'protocol_error', recoverable: true, reason: 'malformed_message' });
     const message = parsed.data;
     const context = this.active;
     const isActive = context !== undefined && message.context_id === context.contextId;
@@ -248,7 +254,11 @@ class CartesiaTtsSession implements TtsSession {
         if (!isActive || message.data === undefined) return;
         // Buffer.from skips characters that are not base64: garbage would play as noise.
         if (!BASE64.test(message.data))
-          return this.fail({ code: 'protocol_error', recoverable: true });
+          return this.fail({
+            code: 'protocol_error',
+            recoverable: true,
+            reason: 'malformed_message',
+          });
         const bytes = Buffer.from(message.data, 'base64');
         if (bytes.byteLength === 0) return;
         this.onEvent({
@@ -276,7 +286,11 @@ class CartesiaTtsSession implements TtsSession {
    * stale; one naming none (or auth) ends the session.
    */
   private providerError(status: number | undefined, contextId: string | undefined): void {
-    const withStatus = status === undefined ? {} : { providerStatus: status };
+    const withStatus = {
+      provider: 'cartesia' as const,
+      reason: 'error_frame' as const,
+      ...(status !== undefined && { providerStatus: status }),
+    };
     if (isKeyRefusal(status)) {
       return this.fail({ code: 'auth_failed', recoverable: false, ...withStatus });
     }
@@ -299,6 +313,6 @@ class CartesiaTtsSession implements TtsSession {
     this.stopTimers();
     this.active = undefined;
     if (this.socket.isOpen) this.socket.close(1011);
-    this.onEvent({ type: 'error', generationId, error });
+    this.onEvent({ type: 'error', generationId, error: { provider: 'cartesia', ...error } });
   }
 }

@@ -315,7 +315,11 @@ export function createFailoverTts(
         stalled(generationId) {
           const answer = answers.get(generationId);
           if (answer === undefined || answer.onBackup || answer.heard) return false;
-          const error: VoiceError = { code: 'provider_error', recoverable: true };
+          const error: VoiceError = {
+            code: 'provider_error',
+            recoverable: true,
+            reason: 'watchdog',
+          };
           if (pipelineRetries(generationId, error) || !failsOver(error)) return false;
           return moveToBackup(generationId, 'stalled');
         },
