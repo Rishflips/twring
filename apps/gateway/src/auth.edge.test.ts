@@ -4,7 +4,7 @@ import { connect, type AddressInfo } from 'node:net';
 import { loadGatewayEnv } from '@twring/config/gateway';
 import { gatewayEnvFixture } from '@twring/test-fixtures';
 import { exportJWK, generateKeyPair, SignJWT, type JWK } from 'jose';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { VoiceSampleCache } from './agents/voice-samples';
 import { buildApp } from './app';
@@ -335,14 +335,21 @@ describe('key source', () => {
   });
 
   it('picks up a key rotated during the cooldown once the cooldown ends', async () => {
-    const { key, jwks, get, base } = await setup({ cooldownMs: 200 });
-    expect((await get(`Bearer ${await rawToken(key, base)}`)).statusCode).toBe(200);
-    const next = await signer('key-2');
-    jwks.keys = [key.jwk, next.jwk];
-    // Inside the cooldown the new key id is unknown: 401 (the app refreshes and retries once).
-    expect((await get(`Bearer ${await rawToken(next, base)}`)).statusCode).toBe(401);
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    expect((await get(`Bearer ${await rawToken(next, base)}`)).statusCode).toBe(200);
+    // jose reads the cooldown clock from Date.now(). Fake only Date so a stalled runner cannot
+    // slip past the cooldown, while real timers keep the HTTP round trips working.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { key, jwks, get, base } = await setup({ cooldownMs: 200 });
+      expect((await get(`Bearer ${await rawToken(key, base)}`)).statusCode).toBe(200);
+      const next = await signer('key-2');
+      jwks.keys = [key.jwk, next.jwk];
+      // Inside the cooldown the new key id is unknown: 401 (the app refreshes and retries once).
+      expect((await get(`Bearer ${await rawToken(next, base)}`)).statusCode).toBe(401);
+      vi.setSystemTime(Date.now() + 250);
+      expect((await get(`Bearer ${await rawToken(next, base)}`)).statusCode).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
