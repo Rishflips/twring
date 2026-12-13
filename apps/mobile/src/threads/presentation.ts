@@ -169,6 +169,7 @@ function hasCopy(code: string): boolean {
 const KNOWN_ERRORS: Record<string, string> = {
   agent_offline: 'agent is offline',
   timeout: 'the request timed out',
+  agent_timeout: 'the agent took too long to reply',
   rate_limited: 'too many messages',
   agent_error: 'the agent could not reply',
   agent_failed: 'the agent could not reply',

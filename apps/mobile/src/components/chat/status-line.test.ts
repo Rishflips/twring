@@ -226,3 +226,45 @@ it('queued, expired and failed still show', () => {
     tone: 'danger',
   });
 });
+
+// A message that failed or expired days ago stayed above the composer through every later call and
+// reply (Twring Staging, Hermes chat, 2026-12-13: a 5 Dec agent_timeout under eight days of calls).
+it('a failure or expiry clears once anything newer is in the chat', () => {
+  for (const status of ['failed', 'expired'] as const) {
+    expect(statusLineContent({ ...base, latest: { status, awaitingReply: false } })).toEqual({
+      kind: 'empty',
+    });
+    expect(
+      statusLineContent({ ...base, aiApp: true, latest: { status, awaitingReply: false } }),
+    ).toEqual({ kind: 'empty' });
+    expect(statusLineContent({ ...base, latest: { status, awaitingReply: true } })).toMatchObject({
+      kind: 'status',
+    });
+  }
+  // Queued is still on its way, so it shows whatever came after it.
+  expect(
+    statusLineContent({ ...base, latest: { status: 'queued', awaitingReply: false } }),
+  ).toMatchObject({ kind: 'status', tone: 'tertiary' });
+});
+
+it('a call after a failed message clears the line', () => {
+  const failed = {
+    kind: 'user_text',
+    id: 'm1',
+    status: 'failed',
+    error_code: 'agent_timeout',
+  } as unknown as ThreadMessage;
+  const call = { kind: 'call', id: 'm2' } as unknown as ThreadMessage;
+  expect(statusLineContent({ ...base, latest: latestOwn([failed]) })).toMatchObject({
+    tone: 'danger',
+  });
+  expect(statusLineContent({ ...base, latest: latestOwn([failed, call]) })).toEqual({
+    kind: 'empty',
+  });
+});
+
+it('an agent timeout says so', () => {
+  expect(
+    statusLineContent({ ...base, latest: { status: 'failed', errorCode: 'agent_timeout' } }),
+  ).toMatchObject({ text: "Didn't go through: the agent took too long to reply" });
+});
