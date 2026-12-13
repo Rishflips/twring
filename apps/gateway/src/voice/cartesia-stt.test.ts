@@ -166,25 +166,25 @@ describe('Cartesia ink-2 STT', () => {
     factory.sockets[0]!.refuseHandshake(status);
     const error: unknown = await opening.catch((e: unknown) => e);
     expect(error).toBeInstanceOf(VoiceProviderError);
-    expect((error as VoiceProviderError).error).toEqual(expected);
+    expect((error as VoiceProviderError).error).toMatchObject(expected);
   });
 
   it('maps in-session errors, bad JSON and unexpected closes', async () => {
     const a = await openSession();
     a.socket.receive('not json');
-    expect(a.events.at(-1)).toEqual({
+    expect(a.events.at(-1)).toMatchObject({
       type: 'error',
       error: { code: 'protocol_error', recoverable: true },
     });
     a.socket.receive({ type: 'error', status_code: 402, title: 'x', message: 'secret text' });
-    expect(a.events.at(-1)).toEqual({
+    expect(a.events.at(-1)).toMatchObject({
       type: 'error',
       error: { code: 'provider_error', recoverable: true, providerStatus: 402 },
     });
     expect(JSON.stringify(a.events)).not.toContain('secret text');
     const b = await openSession();
     b.socket.drop(1011);
-    expect(b.events.at(-1)).toEqual({
+    expect(b.events.at(-1)).toMatchObject({
       type: 'error',
       error: { code: 'connection_lost', recoverable: true },
     });

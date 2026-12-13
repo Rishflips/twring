@@ -75,7 +75,7 @@ describe('waitForOpen handshake timeout', () => {
       await vi.advanceTimersByTimeAsync(1);
       const error = await opening;
       expect(error).toBeInstanceOf(VoiceProviderError);
-      expect((error as VoiceProviderError).error).toEqual({
+      expect((error as VoiceProviderError).error).toMatchObject({
         code: 'connection_lost',
         recoverable: true,
       });

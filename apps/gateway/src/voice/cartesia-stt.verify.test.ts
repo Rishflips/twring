@@ -103,7 +103,7 @@ describe('Cartesia ink-2 STT failure paths', () => {
     session.sendAudio(new Int16Array([1, 2]));
     timers.advance(SAFETY_NET_MS * 2);
     socket.drop(1011);
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'speech_started', turnIndex: 0 },
       { type: 'partial', turnIndex: 0, text: 'book' },
       { type: 'error', error: { code: 'connection_lost', recoverable: true, providerStatus: 500 } },
@@ -114,7 +114,7 @@ describe('Cartesia ink-2 STT failure paths', () => {
   it('an error without a status is a recoverable lost connection', async () => {
     const { socket, events } = await openSession();
     socket.receive({ type: 'error', title: 'oops' });
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', error: { code: 'connection_lost', recoverable: true } },
     ]);
   });
@@ -150,7 +150,7 @@ describe('Cartesia ink-2 STT failure paths', () => {
     socket.receive({ type: 'turn.start', request_id: 'r' });
     socket.receive('{"type":');
     socket.receive({ type: 'turn.end', request_id: 'r', transcript: 'ok' });
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'speech_started', turnIndex: 0 },
       { type: 'error', error: { code: 'protocol_error', recoverable: true } },
       { type: 'turn_ended', turnIndex: 0, text: 'ok' },

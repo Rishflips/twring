@@ -206,7 +206,7 @@ describe('Cartesia Sonic TTS', () => {
     const { session, socket, events, sent } = await openTts();
     session.speak('g1', 'Hi.');
     socket.receive('{not json');
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', generationId: 'g1', error: { code: 'protocol_error', recoverable: true } },
     ]);
     expect(socket.closedWith).toBe(1011);
@@ -233,7 +233,7 @@ describe('Cartesia Sonic TTS', () => {
       status_code: 400,
       context_id: contextOf(0),
     });
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       {
         type: 'generation_error',
         generationId: 'g1',
@@ -288,7 +288,7 @@ describe('Cartesia Sonic TTS', () => {
     const auth = await openTts();
     auth.session.speak('g1', 'Hi.');
     auth.socket.receive({ type: 'error', status_code: status, context_id: auth.contextOf(0) });
-    expect(auth.events).toEqual([
+    expect(auth.events).toMatchObject([
       {
         type: 'error',
         generationId: 'g1',
@@ -301,7 +301,7 @@ describe('Cartesia Sonic TTS', () => {
     const auth = await openTts();
     auth.session.speak('g1', 'Hi.');
     auth.socket.receive({ type: 'error', status_code: 401, context_id: auth.contextOf(0) });
-    expect(auth.events).toEqual([
+    expect(auth.events).toMatchObject([
       {
         type: 'error',
         generationId: 'g1',
@@ -310,7 +310,7 @@ describe('Cartesia Sonic TTS', () => {
     ]);
     const general = await openTts();
     general.socket.receive({ type: 'error', status_code: 500 });
-    expect(general.events).toEqual([
+    expect(general.events).toMatchObject([
       {
         type: 'error',
         generationId: undefined,
@@ -324,13 +324,13 @@ describe('Cartesia Sonic TTS', () => {
     const lost = await openTts();
     lost.session.speak('g1', 'Hi.');
     lost.socket.drop(1006);
-    expect(lost.events).toEqual([
+    expect(lost.events).toMatchObject([
       { type: 'error', generationId: 'g1', error: { code: 'connection_lost', recoverable: true } },
     ]);
     expect(JSON.stringify(lost.events)).not.toContain('server text');
     const auth = await openTts();
     auth.socket.drop(1008);
-    expect(auth.events).toEqual([
+    expect(auth.events).toMatchObject([
       {
         type: 'error',
         generationId: undefined,
@@ -459,7 +459,7 @@ describe('Cartesia Sonic TTS edges (verifier)', () => {
     chunk(contextOf(0), [1]);
     done(contextOf(0));
     socket.drop(1000); // Cartesia's idle close is a normal close
-    expect(events.at(-1)).toEqual({
+    expect(events.at(-1)).toMatchObject({
       type: 'error',
       generationId: undefined,
       error: { code: 'connection_lost', recoverable: true },
@@ -489,7 +489,7 @@ describe('Cartesia Sonic TTS edges (verifier)', () => {
     const { session, socket, contextOf, events } = await openTts();
     session.speak('g1', 'Hi.');
     socket.receive({ type: 'chunk', data: 'this is not base64!*', context_id: contextOf(0) });
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', generationId: 'g1', error: { code: 'protocol_error', recoverable: true } },
     ]);
     expect(socket.closedWith).toBe(1011);

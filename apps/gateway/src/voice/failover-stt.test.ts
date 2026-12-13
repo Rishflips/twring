@@ -100,7 +100,7 @@ describe('createFailoverStt', () => {
     c.backup.failNextOpen = refused(402);
     c.cartesia.failNextOpen = refused(401);
     const error: unknown = await c.stt.open(() => undefined, signal()).catch((e: unknown) => e);
-    expect((error as VoiceProviderError).error).toEqual({
+    expect((error as VoiceProviderError).error).toMatchObject({
       code: 'connection_lost',
       recoverable: true,
     });

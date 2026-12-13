@@ -2823,6 +2823,45 @@ describe('ConversationController agent failure policy and limits', () => {
     expect(unusable).toEqual(['auth_failed']);
   });
 
+  it('a failed stream logs the adapter, how long the turn ran, events seen and the code', async () => {
+    const adapter = new ScriptedAdapter();
+    const { conversation, scheduler, logger } = setup(adapter);
+    conversation.userTurn('one');
+    await flushMicrotasks();
+    const channel = adapter.channels[0]!;
+    channel.push({ type: 'run.started' });
+    await flushMicrotasks();
+    scheduler.advance(1_500);
+    channel.fail(new AdapterError('connection_lost'));
+    await flushMicrotasks();
+    const failed = logger.events.find((e) => e.fields.event === 'agent_stream_failed');
+    expect(failed?.fields).toMatchObject({
+      event: 'agent_stream_failed',
+      call_id: CALL_ID,
+      turn_id: 'turn_1',
+      adapter: 'scripted',
+      elapsed_ms: 1_500,
+      events_seen: 1,
+      code: 'connection_lost',
+    });
+  });
+
+  it('a stream that ends without done logs the same diagnostics', async () => {
+    const adapter = new ScriptedAdapter();
+    const { conversation, scheduler, logger } = setup(adapter);
+    conversation.userTurn('one');
+    await flushMicrotasks();
+    scheduler.advance(200);
+    adapter.channels[0]!.end();
+    await flushMicrotasks();
+    const incomplete = logger.events.find((e) => e.fields.event === 'agent_stream_incomplete');
+    expect(incomplete?.fields).toMatchObject({
+      adapter: 'scripted',
+      elapsed_ms: 200,
+      events_seen: 0,
+    });
+  });
+
   it('a 403 or an unreachable agent ends the call only before any turn was answered', async () => {
     for (const error of [
       () => new AdapterError('auth_failed', { httpStatus: 403 }),

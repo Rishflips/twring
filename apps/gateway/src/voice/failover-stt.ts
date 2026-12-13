@@ -176,9 +176,7 @@ export function createFailoverStt(
             error: {
               code: 'connection_lost',
               recoverable: true,
-              ...(event.error.providerStatus !== undefined && {
-                providerStatus: event.error.providerStatus,
-              }),
+              ...diagnostics(event.error),
             },
           });
           return;
@@ -242,7 +240,23 @@ export function createFailoverStt(
       // Every link failed: the next attempt starts from where this one did.
       active = start;
       options.onAllFailed?.(tried);
-      throw new VoiceProviderError({ code: 'connection_lost', recoverable: true });
+      throw new VoiceProviderError({
+        code: 'connection_lost',
+        recoverable: true,
+        reason: 'failover_exhausted',
+      });
     },
+  };
+}
+
+/** The diagnostic fields of a provider error, kept when the error is re-coded for the pipeline. */
+function diagnostics(error: VoiceError): Partial<VoiceError> {
+  const { providerStatus, provider, reason, providerCode, closeCode } = error;
+  return {
+    ...(providerStatus !== undefined && { providerStatus }),
+    ...(provider !== undefined && { provider }),
+    ...(reason !== undefined && { reason }),
+    ...(providerCode !== undefined && { providerCode }),
+    ...(closeCode !== undefined && { closeCode }),
   };
 }

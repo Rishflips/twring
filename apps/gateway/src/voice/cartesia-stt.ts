@@ -79,7 +79,10 @@ export function cartesiaHears(language: SpeakerLanguage | undefined): boolean {
 
 /** A Cartesia status as a Twring error: 401/403 refuse the key, 402/429 are this account's. */
 export function cartesiaSttError(status: number | undefined): VoiceError {
-  const withStatus = status === undefined ? {} : { providerStatus: status };
+  const withStatus = {
+    provider: 'cartesia' as const,
+    ...(status !== undefined && { providerStatus: status }),
+  };
   if (status === 401 || status === 403)
     return { code: 'auth_failed', recoverable: false, ...withStatus };
   if (status === 402 || status === 429)
@@ -103,7 +106,10 @@ export function createCartesiaStt(options: CartesiaSttOptions): SttProvider {
       try {
         await waitForOpen(socket, signal);
       } catch (error) {
-        throw new VoiceProviderError(cartesiaSttError(handshakeStatus(error)));
+        throw new VoiceProviderError({
+          ...cartesiaSttError(handshakeStatus(error)),
+          reason: 'connect_failed',
+        });
       }
       return new CartesiaSttSession(socket, onEvent, options.setTimeout ?? realTimer);
     },
@@ -136,7 +142,7 @@ class CartesiaSttSession implements SttSession {
       this.cancelSafetyNet();
       if (this.closing === undefined && !this.errored) {
         this.errored = true;
-        this.onEvent({ type: 'error', error: closeError(code) });
+        this.onEvent({ type: 'error', error: closeError(code, 'cartesia') });
       }
     });
     socket.onError(() => {
@@ -213,7 +219,15 @@ class CartesiaSttSession implements SttSession {
     try {
       json = JSON.parse(raw);
     } catch {
-      this.onEvent({ type: 'error', error: { code: 'protocol_error', recoverable: true } });
+      this.onEvent({
+        type: 'error',
+        error: {
+          code: 'protocol_error',
+          recoverable: true,
+          provider: 'cartesia',
+          reason: 'malformed_message',
+        },
+      });
       return;
     }
     const parsed = messageSchema.safeParse(json);
@@ -255,7 +269,10 @@ class CartesiaSttSession implements SttSession {
       case 'error':
         this.errored = true;
         this.cancelSafetyNet();
-        this.onEvent({ type: 'error', error: cartesiaSttError(message.status_code) });
+        this.onEvent({
+          type: 'error',
+          error: { ...cartesiaSttError(message.status_code), reason: 'error_frame' },
+        });
         return;
       default: {
         const never: never = message;

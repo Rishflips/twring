@@ -39,11 +39,12 @@ export async function xaiStatus(response: Response): Promise<number> {
  * are a bad request, else retryable.
  */
 export function xaiConnectError(error: unknown): VoiceError {
+  const detail = { provider: 'xai' as const, reason: 'connect_failed' as const };
   if (error instanceof HandshakeRefusedError && isXaiKeyRefusal(error.status, error.body))
-    return { code: 'auth_failed', recoverable: false };
+    return { code: 'auth_failed', recoverable: false, ...detail };
   const message = error instanceof Error ? error.message : '';
-  if (/\b40[04]\b/.test(message)) return { code: 'provider_error', recoverable: false };
+  if (/\b40[04]\b/.test(message)) return { code: 'provider_error', recoverable: false, ...detail };
   // xAI keeps its errors without the handshake status (only the Deepgram chain classifies on it).
   const { code, recoverable } = connectError(error);
-  return { code, recoverable };
+  return { code, recoverable, ...detail };
 }

@@ -7,9 +7,11 @@ import { waitForOpen, wsSocketFactory, type ProviderSocket, type SocketFactory }
 import {
   VoiceProviderError,
   closeError,
+  providerCodeOf,
   type TtsEvent,
   type TtsProvider,
   type TtsSession,
+  type VoiceErrorReason,
 } from './types';
 
 /** Flux TTS drops sessions idle for 60 s; a WebSocket ping well inside that keeps the voice warm. */
@@ -72,7 +74,7 @@ export function createDeepgramTts(options: DeepgramTtsOptions): TtsProvider {
       try {
         await waitForOpen(socket, signal);
       } catch (error) {
-        throw new VoiceProviderError(connectError(error));
+        throw new VoiceProviderError(connectError(error, 'deepgram'));
       }
       return new DeepgramTtsSession(
         socket,
@@ -137,7 +139,7 @@ class DeepgramTtsSession implements TtsSession {
       this.closing = true;
       const generationId = this.active?.generationId;
       this.active = undefined;
-      this.onEvent({ type: 'error', generationId, error: closeError(code) });
+      this.onEvent({ type: 'error', generationId, error: closeError(code, 'deepgram') });
     });
     socket.onError(() => {
       // A close event always follows; it carries the classification.
@@ -196,10 +198,10 @@ class DeepgramTtsSession implements TtsSession {
     try {
       json = JSON.parse(text);
     } catch {
-      return this.fail('protocol_error');
+      return this.fail('protocol_error', 'malformed_message');
     }
     const parsed = serverMessageSchema.safeParse(json);
-    if (!parsed.success) return this.fail('protocol_error');
+    if (!parsed.success) return this.fail('protocol_error', 'malformed_message');
     const speechId = parsed.data.speech_id;
     switch (parsed.data.type) {
       case 'SpeechStarted':
@@ -219,7 +221,7 @@ class DeepgramTtsSession implements TtsSession {
         if (parsed.data.code === 'NOTHING_TO_INTERRUPT') this.settle(1);
         return;
       case 'Error':
-        return this.fail('provider_error');
+        return this.fail('provider_error', 'error_frame', providerCodeOf(parsed.data.code));
       default:
         // Connected, Flushed (whichever turn it names), SessionMetadata, Configure*.
         return;
@@ -284,7 +286,7 @@ class DeepgramTtsSession implements TtsSession {
     if (this.closing || this.pendingInterrupts.length === 0) return;
     this.stopAckTimer = this.after(() => {
       this.stopAckTimer = undefined;
-      this.fail('provider_error');
+      this.fail('provider_error', 'interrupt_ack_timeout');
     }, INTERRUPT_ACK_TIMEOUT_MS);
   }
 
@@ -293,7 +295,11 @@ class DeepgramTtsSession implements TtsSession {
     this.stopAckTimer = undefined;
   }
 
-  private fail(code: 'protocol_error' | 'provider_error'): void {
+  private fail(
+    code: 'protocol_error' | 'provider_error',
+    reason: VoiceErrorReason,
+    providerCode?: string,
+  ): void {
     if (this.closing) return;
     const generationId = this.active?.generationId;
     this.closing = true;
@@ -301,6 +307,16 @@ class DeepgramTtsSession implements TtsSession {
     this.stopKeepalive();
     this.clearAckTimer();
     if (this.socket.isOpen) this.socket.close(1011);
-    this.onEvent({ type: 'error', generationId, error: { code, recoverable: true } });
+    this.onEvent({
+      type: 'error',
+      generationId,
+      error: {
+        code,
+        recoverable: true,
+        provider: 'deepgram',
+        reason,
+        ...(providerCode !== undefined && { providerCode }),
+      },
+    });
   }
 }

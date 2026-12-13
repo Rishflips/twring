@@ -83,7 +83,7 @@ describe('xAI streaming TTS', () => {
     const { session, socket, events } = await openTts();
     session.speak('g1', 'Hi');
     socket.receive({ type: 'audio.delta', delta: 'not base64!!' });
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', generationId: 'g1', error: { code: 'protocol_error', recoverable: true } },
     ]);
   });
@@ -259,7 +259,7 @@ describe('xAI streaming TTS', () => {
     const timer = timers.find((t) => !t.cancelled)!;
     expect(timer.ms).toBe(2000);
     timer.fire();
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', generationId: 'g2', error: { code: 'connection_lost', recoverable: true } },
     ]);
     expect(socket.isOpen).toBe(false);
@@ -308,7 +308,7 @@ describe('xAI streaming TTS', () => {
     const { session, socket, events, delta, audio } = await openTts();
     session.speak('g1', 'Hi');
     socket.receive({ type: 'error', message: 'Something went wrong' });
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       {
         type: 'generation_error',
         generationId: 'g1',
@@ -327,7 +327,7 @@ describe('xAI streaming TTS', () => {
     const { session, socket, events } = await openTts();
     session.speak('g1', 'Hi');
     socket.receive({ type: 'error', message: 'Invalid API key' });
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', generationId: 'g1', error: { code: 'auth_failed', recoverable: false } },
     ]);
     expect(socket.isOpen).toBe(false);
@@ -339,7 +339,7 @@ describe('xAI streaming TTS', () => {
       const { session, socket, events, delta, audio } = await openTts();
       session.speak('g1', 'Hi');
       socket.receive({ type: 'error', message });
-      expect(events).toEqual([
+      expect(events).toMatchObject([
         {
           type: 'error',
           generationId: 'g1',
@@ -356,7 +356,7 @@ describe('xAI streaming TTS', () => {
     const { session, socket, events } = await openTts();
     session.speak('g1', 'Hi');
     socket.drop(1006);
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', generationId: 'g1', error: { code: 'connection_lost', recoverable: true } },
     ]);
   });
@@ -375,7 +375,7 @@ describe('xAI streaming TTS', () => {
     factory.sockets[0]!.rejectConnection(`Unexpected server response: ${status}`);
     const error = await opening.catch((e: unknown) => e);
     expect(error).toBeInstanceOf(VoiceProviderError);
-    expect((error as VoiceProviderError).error).toEqual({ code, recoverable });
+    expect((error as VoiceProviderError).error).toMatchObject({ code, recoverable });
     expect(String((error as Error).message)).not.toContain(KEY);
   });
 

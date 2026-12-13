@@ -239,7 +239,7 @@ describe('Deepgram Flux STT', () => {
     const { socket, events } = await openStt();
     socket.receive('not json');
     socket.receive({ type: 'Error', description: 'secret provider detail' });
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', error: { code: 'protocol_error', recoverable: true } },
       { type: 'error', error: { code: 'provider_error', recoverable: true } },
     ]);
@@ -249,12 +249,12 @@ describe('Deepgram Flux STT', () => {
   it('classifies an unexpected close as recoverable and a policy close as auth', async () => {
     const lost = await openStt();
     lost.socket.drop(1006);
-    expect(lost.events).toEqual([
+    expect(lost.events).toMatchObject([
       { type: 'error', error: { code: 'connection_lost', recoverable: true } },
     ]);
     const denied = await openStt();
     denied.socket.drop(1008);
-    expect(denied.events[0]).toEqual({
+    expect(denied.events[0]).toMatchObject({
       type: 'error',
       error: { code: 'auth_failed', recoverable: false },
     });
@@ -312,7 +312,7 @@ describe('Deepgram Flux STT', () => {
     factory.sockets[0]!.rejectConnection(`Unexpected server response: ${status}`);
     await expect(opening).rejects.toBeInstanceOf(VoiceProviderError);
     const error: unknown = await opening.catch((e: unknown) => e);
-    expect((error as VoiceProviderError).error).toEqual({
+    expect((error as VoiceProviderError).error).toMatchObject({
       code: 'auth_failed',
       recoverable: false,
       providerStatus: status,
@@ -329,7 +329,7 @@ describe('Deepgram Flux STT', () => {
     const opening = stt.open(() => undefined, signal());
     factory.sockets[0]!.rejectConnection('Unexpected server response: 429');
     const error: unknown = await opening.catch((e: unknown) => e);
-    expect((error as VoiceProviderError).error).toEqual({
+    expect((error as VoiceProviderError).error).toMatchObject({
       code: 'connection_lost',
       recoverable: true,
       providerStatus: 429,
@@ -449,7 +449,7 @@ describe('Deepgram Flux TTS', () => {
     expect(timers).toHaveLength(1);
     timers[0]!();
     expect(socket.closedWith).toBe(1011);
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', error: { code: 'provider_error', recoverable: true } },
     ]);
   });
@@ -474,9 +474,45 @@ describe('Deepgram Flux TTS', () => {
     const { session, socket, events } = await openTts();
     session.speak('g1', 'Hi.');
     socket.drop(1006);
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', generationId: 'g1', error: { code: 'connection_lost', recoverable: true } },
     ]);
+  });
+
+  it('carries the close code and why on an unexpected close', async () => {
+    const { session, socket, events } = await openTts();
+    session.speak('g1', 'Hi.');
+    socket.drop(1006);
+    expect(events[0]).toEqual({
+      type: 'error',
+      generationId: 'g1',
+      error: {
+        code: 'connection_lost',
+        recoverable: true,
+        provider: 'deepgram',
+        reason: 'socket_close',
+        closeCode: 1006,
+      },
+    });
+  });
+
+  it("keeps an Error frame's short code, never its description", async () => {
+    const { socket, events } = await openTts();
+    socket.receive({ type: 'Error', code: 'INVALID_MODEL', description: 'secret provider detail' });
+    expect(events[0]).toEqual({
+      type: 'error',
+      generationId: undefined,
+      error: {
+        code: 'provider_error',
+        recoverable: true,
+        provider: 'deepgram',
+        reason: 'error_frame',
+        providerCode: 'INVALID_MODEL',
+      },
+    });
+    const wordy = await openTts();
+    wordy.socket.receive({ type: 'Error', code: 'a sentence of provider text' });
+    expect(JSON.stringify(wordy.events)).not.toContain('provider text');
   });
 });
 
@@ -612,7 +648,7 @@ describe('Deepgram Flux TTS interrupt acknowledgement', () => {
     expect(live().map((t) => t.ms)).toEqual([INTERRUPT_ACK_TIMEOUT_MS]);
     live()[0]!.callback();
     expect(socket.closedWith).toBe(1011);
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', generationId: 'g2', error: { code: 'provider_error', recoverable: true } },
     ]);
   });
@@ -964,7 +1000,7 @@ describe('Deepgram Flux TTS interrupt counting, third pass (verifier)', () => {
     expect(socket.closedWith).toBe(1011);
     socket.receive({ type: 'SpeechInterrupted' }); // too late
     expect(live()).toEqual([]);
-    expect(events).toEqual([
+    expect(events).toMatchObject([
       { type: 'error', generationId: 'g2', error: { code: 'provider_error', recoverable: true } },
     ]);
   });
