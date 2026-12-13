@@ -70,9 +70,27 @@ jobs:
         # Release = JS bundle embedded, runs without a Metro server. Expo's template signs
         # release with the debug keystore, which is installable but not Play-uploadable.
         # arm64-v8a covers physical phones; x86_64 covers emulators on Intel/AMD hosts.
+        # Past failures were heap exhaustion (D8 OutOfMemoryError in mergeDexRelease, and
+        # packageRelease dying in the splitter) at ~20 min, well inside the 60 min timeout.
+        # The Expo template's 2 GB heap is too small: the runner has 4 cores and 16 GB, so
+        # give Gradle 4 GB, cap metaspace, and match workers to the cores.
         run: |
-          ./gradlew :app:assembleRelease --no-daemon \
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace \
+            --max-workers="$(nproc)" \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=build/reports -Dfile.encoding=UTF-8" \
             -PreactNativeArchitectures=arm64-v8a,x86_64
+      - name: Upload Gradle reports and JVM crash logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-reports
+          path: |
+            apps/mobile/android/app/build/reports
+            apps/mobile/android/build/reports/problems
+            apps/mobile/android/**/hs_err_pid*.log
+            apps/mobile/android/**/*.hprof
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify APK signature and stage artifact
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
