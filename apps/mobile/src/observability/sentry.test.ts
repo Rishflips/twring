@@ -156,11 +156,22 @@ describe('reportAudioEvent', () => {
   });
 
   it('reports an interruption the call never recovered from', () => {
-    reportInterruptionUnrecovered();
+    reportInterruptionUnrecovered({
+      endedBy: 'LIVEKIT_CONNECT_FAILED',
+      pausedMs: 4200,
+      reactivateAttempts: 2,
+      otherCallActive: 'no',
+    });
     expect(sentry.captureMessage).toHaveBeenCalledWith('call_audio_interruption_unrecovered', {
       level: 'warning',
       fingerprint: ['{{ default }}', 'call_audio_interruption_unrecovered'],
-      tags: { platform: 'ios', appState: 'background' },
+      tags: {
+        platform: 'ios',
+        appState: 'background',
+        endedBy: 'LIVEKIT_CONNECT_FAILED',
+        otherCallActive: 'no',
+      },
+      extra: { pausedMs: 4200, reactivateAttempts: 2 },
     });
   });
 });

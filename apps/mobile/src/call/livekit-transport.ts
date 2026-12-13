@@ -112,6 +112,8 @@ export class LiveKitCallTransport implements CallTransport {
   private disconnecting: Promise<void> | undefined;
   private downlinkTimer: ReturnType<typeof setInterval> | undefined;
   private levelTimer: ReturnType<typeof setInterval> | undefined;
+  /** Set on disconnect, so a stats read still in flight cannot report into a finished call. */
+  private disposed = false;
 
   async connect(
     params: ConnectParams,
@@ -232,7 +234,7 @@ export class LiveKitCallTransport implements CallTransport {
       void track
         .getReceiverStats()
         .then((stats) => {
-          if (stats === undefined) return;
+          if (stats === undefined || this.disposed) return;
           const sample: ReceiverSample = { ...stats, at: Date.now() };
           if (previous !== undefined) {
             onEvent({ type: 'downlink_stats', window: downlinkWindow(previous, sample) });
@@ -289,6 +291,7 @@ export class LiveKitCallTransport implements CallTransport {
   }
 
   disconnect(): Promise<void> {
+    this.disposed = true;
     clearInterval(this.downlinkTimer);
     clearInterval(this.levelTimer);
     this.disconnecting ??= (async () => {

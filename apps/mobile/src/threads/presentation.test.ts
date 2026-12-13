@@ -283,6 +283,17 @@ describe('bare links (TWRING-APP-F, 2026-12-05)', () => {
     expect(links('https://x.dev/a?b=1&c=2#top.')).toEqual(['https://x.dev/a?b=1&c=2#top']);
   });
 
+  it('drops a trailing backtick, period and closing paren, and leaves valid URLs whole', () => {
+    expect(links('`http://10.0.0.117:3001`')).toEqual(['http://10.0.0.117:3001']);
+    expect(links('Go to https://twring.com/a.')).toEqual(['https://twring.com/a']);
+    expect(links('(https://twring.com/b)')).toEqual(['https://twring.com/b']);
+    expect(links('https://x.dev:8080/p/q?r=s&t=u#v')).toEqual(['https://x.dev:8080/p/q?r=s&t=u#v']);
+  });
+
+  it('never makes a markdown link whose address holds a backtick', () => {
+    expect(links('[app](http://10.0.0.117:3001`)')).not.toContain('http://10.0.0.117:3001`');
+  });
+
   it('a lone scheme with nothing after it is text, not a link', () => {
     expect(segmentText('use https:// and more')).toEqual([
       { kind: 'text', value: 'use https:// and more' },

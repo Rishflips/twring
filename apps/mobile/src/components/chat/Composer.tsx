@@ -15,6 +15,8 @@ import { AttachmentTray } from './AttachmentTray';
 import type { PreparedFile } from '@/threads/files';
 import Svg, { Path } from 'react-native-svg';
 import { reportClientError, reportVoiceAudioReset } from '@/observability/sentry';
+import { HANG_UP_TO_RECORD } from '../../call/call-audio-guard';
+import { isCallLive } from '@/call/call-live';
 
 export { canSend, composerAction, COMPOSER_LIMIT, micPress } from './composer-state';
 /**
@@ -167,6 +169,11 @@ export function Composer({
   );
   const start = async () => {
     if (starting.current || active.current) return;
+    // A live call owns the audio session: recording would switch it and silence the call.
+    if (isCallLive()) {
+      setNote(HANG_UP_TO_RECORD);
+      return;
+    }
     starting.current = true;
     leftWhileStarting.current = false;
     // Leaving the chat in the middle of starting cancels it: the mic must not record off-screen.
@@ -309,7 +316,11 @@ export function Composer({
               onPress={
                 canSend(value, fileCount)
                   ? onSend
-                  : () => (micPress(!!askBeforeVoice) === 'ask' ? setAsking(true) : void start())
+                  : () => {
+                      if (isCallLive()) setNote(HANG_UP_TO_RECORD);
+                      else if (micPress(!!askBeforeVoice) === 'ask') setAsking(true);
+                      else void start();
+                    }
               }
               style={[styles.send, { backgroundColor: palette.accent }]}
             >
@@ -322,7 +333,11 @@ export function Composer({
           )}
         </View>
       )}
-      {!!note && <Text style={[styles.note, { color: palette.danger }]}>{note}</Text>}
+      {!!note && (
+        <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.danger }]}>
+          {note}
+        </Text>
+      )}
       {filesAvailable && (
         <AttachSheet
           visible={attachOpen}

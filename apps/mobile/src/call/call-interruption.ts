@@ -45,14 +45,26 @@ export interface StuckInterruptionRecovery {
   sleep?: InterruptionSleep;
 }
 
+/** What is known when a call ends while still paused. No user data. */
+export interface UnrecoveredContext {
+  /** How the call ended: a failure code such as LIVEKIT_CONNECT_FAILED, or 'unknown'. */
+  endedBy: string;
+  pausedMs: number;
+  reactivateAttempts: number;
+  /** The last check for a phone call that is not Twring's, if one ran. */
+  otherCallActive: 'yes' | 'no' | 'unknown';
+}
+
 export interface CallInterruptionHooks {
   onRecovered?: (via: InterruptionRecovery) => void;
   /** The call ended while still paused. */
-  onUnrecovered?: () => void;
+  onUnrecovered?: (context: UnrecoveredContext) => void;
   /** Every reactivation attempt failed; the call stays paused. */
   onReactivateFailed?: (attempts: number, detail: string) => void;
   wait?: (ms: number) => Promise<void>;
   stuck?: StuckInterruptionRecovery;
+  /** Clock for pausedMs; Date.now by default. */
+  now?: () => number;
 }
 
 /** Lets a real "ended" and WebRTC's own reactivation land before resuming on foreground. */
@@ -90,6 +102,10 @@ export class CallInterruption {
   private epoch = 0;
   /** Stops the stuck-"began" watch of the current interruption. */
   private stuckWatch: AbortController | undefined;
+  /** When the current interruption began, and what recovery has seen of it (for reports only). */
+  private pausedAt = 0;
+  private reactivateAttempts = 0;
+  private otherCallActive: UnrecoveredContext['otherCallActive'] = 'unknown';
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -139,12 +155,23 @@ export class CallInterruption {
    * Forget the interruption when the call ends; nothing is unmuted or rerouted. A hang-up while
    * paused is the caller ending the call, not a failure (TWRING-APP-A): pass reportUnrecovered false.
    */
-  reset({ reportUnrecovered = true }: { reportUnrecovered?: boolean } = {}): void {
+  reset({
+    reportUnrecovered = true,
+    endedBy = 'unknown',
+  }: { reportUnrecovered?: boolean; endedBy?: string } = {}): void {
     this.stopStuckWatch();
     this.mutedBefore = false;
     this.weMuted = false;
     if (this.state.paused) {
-      if (reportUnrecovered) this.callHook(() => this.hooks.onUnrecovered?.());
+      if (reportUnrecovered) {
+        const context: UnrecoveredContext = {
+          endedBy,
+          pausedMs: Math.max(0, this.now() - this.pausedAt),
+          reactivateAttempts: this.reactivateAttempts,
+          otherCallActive: this.otherCallActive,
+        };
+        this.callHook(() => this.hooks.onUnrecovered?.(context));
+      }
       this.set({ paused: false });
     }
   }
@@ -154,6 +181,9 @@ export class CallInterruption {
     this.epoch += 1;
     // A mute left over from an end still in flight is ours, not the caller's.
     this.mutedBefore = this.target.isMuted() && !this.weMuted;
+    this.pausedAt = this.now();
+    this.reactivateAttempts = 0;
+    this.otherCallActive = 'unknown';
     this.set({ paused: true });
     this.target.holdRoute?.();
     const watch = this.startStuckWatch();
@@ -201,10 +231,15 @@ export class CallInterruption {
     let otherAudio = 0;
     for (;;) {
       if (!this.stillStuck(epoch, signal) || !stuck.isForeground()) return;
-      if (await phoneCallOn(stuck)) return;
+      const phoneCall = await phoneCallOn(stuck);
+      if (stuck.otherCallActive !== undefined && this.epoch === epoch) {
+        this.otherCallActive = phoneCall ? 'yes' : 'no';
+      }
+      if (phoneCall) return;
       if (!this.stillStuck(epoch, signal)) return;
       let result: ReactivateResult | 'failed';
       let timedOut = false;
+      this.reactivateAttempts += 1;
       try {
         result = await withTimeout(stuck.reactivate(), REACTIVATE_TIMEOUT_MS, sleep, signal);
       } catch (error) {
@@ -254,6 +289,10 @@ export class CallInterruption {
     }
     this.weMuted = false;
     this.callHook(() => this.hooks.onRecovered?.(via));
+  }
+
+  private now(): number {
+    return (this.hooks.now ?? Date.now)();
   }
 
   private callHook(hook: () => void): void {

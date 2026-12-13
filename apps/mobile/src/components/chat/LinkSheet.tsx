@@ -4,6 +4,7 @@ import { Linking, Text, View } from 'react-native';
 import { GhostButton } from '@/components/GhostButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Sheet } from '@/components/Sheet';
+import { isOpenableUrl } from '../../platform/openable-url';
 import { font } from '@/theme/fonts';
 import { usePalette, type } from '@/theme/tokens';
 
@@ -41,6 +42,10 @@ export function LinkSheet({ url, onClose }: { url?: string; onClose: () => void 
           onPress={() => {
             if (!url) return;
             // iOS refuses some links (TWRING-APP-F): keep the sheet so the link can be copied.
+            if (!isOpenableUrl(url)) {
+              setFailedUrl(url);
+              return;
+            }
             Linking.openURL(url).then(onClose, () => setFailedUrl(url));
           }}
         />

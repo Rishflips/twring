@@ -99,4 +99,15 @@ describe('LinkSheet (TWRING-APP-F, 2026-12-05)', () => {
     await flush();
     expect(texts(render('https://twring.com', vi.fn()))).not.toContain(FAILED);
   });
+
+  it('never hands a link that is not web, mail or phone to the phone', () => {
+    const onClose = vi.fn();
+    for (const url of ['javascript:alert(1)', 'http://10.0.0.117:3001`', 'file:///x']) {
+      mocks.state = [];
+      button(render(url, onClose), 'Open link')();
+      expect(texts(render(url, onClose))).toContain(FAILED);
+    }
+    expect(mocks.openURL).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

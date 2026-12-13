@@ -9,6 +9,7 @@ import {
   STUCK_BEGAN_MS,
   type InterruptionRecovery,
   type ReactivateResult,
+  type UnrecoveredContext,
 } from './call-interruption';
 
 function fakeTarget() {
@@ -297,5 +298,28 @@ describe('CallInterruption stuck recovery with other audio and hung calls', () =
     await interruption.handle('ended');
     expect(recovered).toEqual(['ended']);
     expect(interruption.getState().paused).toBe(false);
+  });
+
+  it('reports how long it was paused, the attempts, the phone call check and the end code', async () => {
+    const reports: UnrecoveredContext[] = [];
+    const reporting = new CallInterruption(fakeTarget(), () => undefined, {
+      stuck: {
+        reactivate: () => Promise.reject(new Error('session busy')),
+        isForeground: () => true,
+        otherCallActive: () => Promise.resolve(false),
+      },
+      onUnrecovered: (context) => reports.push(context),
+    });
+    await reporting.handle('began');
+    await vi.advanceTimersByTimeAsync(STUCK_BEGAN_MS + REACTIVATE_RETRY_MS * REACTIVATE_ATTEMPTS);
+    reporting.reset({ endedBy: 'LIVEKIT_CONNECT_FAILED' });
+    expect(reports).toEqual([
+      {
+        endedBy: 'LIVEKIT_CONNECT_FAILED',
+        pausedMs: STUCK_BEGAN_MS + REACTIVATE_RETRY_MS * REACTIVATE_ATTEMPTS,
+        reactivateAttempts: REACTIVATE_ATTEMPTS,
+        otherCallActive: 'no',
+      },
+    ]);
   });
 });

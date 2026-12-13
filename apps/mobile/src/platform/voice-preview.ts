@@ -9,11 +9,12 @@ import {
 import { apiErrorCopy } from '@/api/errors';
 import { probeSpeechKeyError } from '@/api/speech-key-probe';
 import { authHeaders } from '@/auth';
+import { isCallLive } from '@/call/call-live';
 import { systemTimers } from '@/call/timers';
 import { mobileEnv } from '@/config/env';
 import { activeServerUrl } from '@/servers/active';
 
-/** expo-audio player for voice samples. Only used outside calls (the call owns the audio session). */
+/** expo-audio player for voice samples. Never during a call: VoicePreview refuses then. */
 const expoPlayers: PreviewPlayerFactory = {
   create(uri, onStatus) {
     // Samples should be heard even with the iOS silent switch on, like any preview the user asked for.
@@ -55,6 +56,7 @@ export const voicePreview = new VoicePreview(
     const error = await probeSpeechKeyError(fetch, uri, authHeaders());
     return error?.code?.startsWith('speech_key_') ? apiErrorCopy(error).message : undefined;
   },
+  isCallLive,
 );
 
 export function useVoicePreview(): VoicePreviewState {

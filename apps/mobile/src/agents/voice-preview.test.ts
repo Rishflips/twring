@@ -14,6 +14,7 @@ function setup(
     failCreate?: boolean;
     url?: boolean;
     probe?: (id: string) => Promise<string | undefined>;
+    live?: { on: boolean };
   } = {},
 ) {
   let now = 0;
@@ -57,6 +58,7 @@ function setup(
     (id) => (options.url === false ? undefined : `https://cord.test/v1/voices/${id}/sample`),
     timers,
     options.probe,
+    options.live === undefined ? undefined : () => options.live!.on,
   );
   return { preview, players, advance, timeouts };
 }
@@ -122,6 +124,30 @@ describe('VoicePreview', () => {
     preview.toggle('a');
     expect(preview.getState()).toEqual({ status: 'loading', voiceId: 'a' });
     expect(players).toHaveLength(2);
+  });
+});
+
+describe('VoicePreview during a call (TWRING-APP-J)', () => {
+  it('refuses to play while a call is live and never creates a player', () => {
+    const live = { on: true };
+    const { preview, players } = setup({ live });
+    preview.toggle('a');
+    expect(preview.getState()).toEqual({
+      status: 'failed',
+      voiceId: 'a',
+      message: 'Hang up to hear a sample',
+    });
+    expect(players).toHaveLength(0);
+  });
+
+  it('plays again once the call has ended', () => {
+    const live = { on: true };
+    const { preview, players } = setup({ live });
+    preview.toggle('a');
+    live.on = false;
+    preview.toggle('a');
+    expect(preview.getState()).toEqual({ status: 'loading', voiceId: 'a' });
+    expect(players).toHaveLength(1);
   });
 });
 
