@@ -48,7 +48,7 @@ export function latestOwn(messages: readonly ThreadMessage[]):
       status: UserMessageStatus;
       errorCode?: string;
       working: boolean;
-      /** Nothing from the agent has arrived after this message yet. */
+      /** Nothing has arrived after this message yet: no reply, no call, nothing. */
       awaitingReply: boolean;
     }
   | undefined {
@@ -86,6 +86,9 @@ const FINAL: ReadonlySet<UserMessageStatus> = new Set([
   'interrupted',
 ]);
 
+/** Over for good: once anything newer is in the chat, the line has nothing left to say about it. */
+const SETTLED: ReadonlySet<UserMessageStatus> = new Set(['failed', 'expired']);
+
 /** One line above the composer: working beats the latest send's status; otherwise nothing. */
 export function statusLineContent(input: StatusLineInput): StatusLineContent {
   if (input.working) {
@@ -121,6 +124,8 @@ export function statusLineContent(input: StatusLineInput): StatusLineContent {
     (latest.status === 'sent' || latest.status === 'answered')
   )
     return { kind: 'status', tone: 'tertiary', text: aiAppReplyStatus(name) };
+  if (latest && SETTLED.has(latest.status) && latest.awaitingReply === false)
+    return { kind: 'empty' };
   if (latest && !FINAL.has(latest.status)) {
     const failed = latest.status === 'failed';
     return {
