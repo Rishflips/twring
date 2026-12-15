@@ -550,6 +550,30 @@ Deliver any Hermes scheduled job to `twring`. Its result lands in your Twring ch
 
 Hang up while Hermes is still working, and the rest of its answer reaches your chat, with a ring if your Twring settings allow. [How rings work](https://twring.com/agent-calls-you/) covers quiet hours, limits and declining with a reply.
 
+### Hermes's own voice, agentring or Twring?
+
+Hermes already talks: in a Discord voice channel, in the terminal, and with voice notes in Telegram. agentring is another phone app that works with Hermes. Here is how the three compare.
+
+| Hermes's own voice | agentring | Twring
+
+Where you talk | A Discord voice channel, the terminal at your computer, or voice notes in Telegram | The agentring app on Android or iPhone | The Twring app on Android or iPhone
+
+Who speaks on a call | Hermes, with the speech services you choose (free defaults need no key) | A realtime voice AI (Gemini Live by default), which asks Hermes for help | Hermes. Twring turns your speech into text and reads Hermes's reply as it streams in
+
+Hermes rings your phone | Not built in. An optional Hermes skill places calls through Twilio, Bland.ai or Vapi | Yes, like a real call, even when the phone is locked | Yes, full screen, even when the phone is locked, from any chat, the terminal or a scheduled job
+
+Setup | Your own Discord bot through the Hermes gateway (Connect and Speak permissions, the Opus codec) | `agentring connect hermes`, with an agentring.io account or your own relay | `hermes plugins install twring`, then `hermes twring link`
+
+Price | Free, plus any paid speech service you pick | Hosted free plan with 10 call minutes a month; free without limits on your own relay | Free while it launches, with a daily amount of calling time
+
+- Hermes's own voice suits you if you already run Hermes in Discord or at the terminal and want nothing extra.
+
+- agentring suits you if you want a voice AI to talk things through and check with Hermes, or want to run its relay yourself.
+
+- Twring suits you if you want Hermes itself on a live call from your phone, Hermes's approval questions on your phone, and rings when its jobs end.
+
+Hermes facts are from its [voice mode guide](https://hermesagent.com/docs/user-guide/features/voice-mode) and [telephony skill](https://hermesagent.com/docs/user-guide/skills/optional/productivity/productivity-telephony), and agentring facts from its [README](https://github.com/mutonby/agentring), checked on 15 December 2026. Products change quickly, so check before you decide. [Twring vs agentring](https://twring.com/vs/agentring/) goes deeper.
+
 ### Handy commands
 
 - `hermes twring status` shows whether this computer is linked.
@@ -567,6 +591,9 @@ The [Hermes guide](https://twring.com/blog/hermes-agent-phone-call/) walks throu
 Twring also works with [Claude Code](https://twring.com/claude-code/) and [Codex](https://twring.com/codex/), and any agent you can reach at its own web address. AI apps like Claude and ChatGPT can [ring and message you](https://twring.com/connector/) too.
 
 ### Questions
+
+**Doesn't Hermes already have a voice mode?**
+Yes. Hermes can talk in a Discord voice channel, in the terminal, and with voice notes in Telegram. Twring adds a phone app: a live call with Hermes from anywhere, its approval questions on your phone, and a ring when it needs you, with no Discord bot or phone number to set up.
 
 **Does Twring replace Hermes's model?**
 No. Twring only handles the voice: it turns your speech into text for Hermes, and its reply into speech for you. Hermes keeps its own model, memory, tools and permissions.
