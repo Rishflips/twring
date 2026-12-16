@@ -665,10 +665,14 @@ export class CallRuntime {
         this.gatewayReconnecting = false;
         this.resetCallerStall();
         return;
-      case 'disconnected':
-        this.log('gateway_disconnected', { detail: event.reason });
-        void this.end('gateway_disconnected');
+      case 'disconnected': {
+        // LiveKit closes an empty room. When the caller had already left, that is the caller
+        // leaving (their phone is gone), not a gateway failure.
+        const callerGone = event.reason === 'ROOM_CLOSED' && this.everJoined && !this.callerPresent;
+        this.log('gateway_disconnected', { detail: event.reason, caller_gone: callerGone });
+        void this.end(callerGone ? 'caller_left' : 'gateway_disconnected');
         return;
+      }
       case 'device_info':
         this.onDeviceInfo(event.info);
         return;
