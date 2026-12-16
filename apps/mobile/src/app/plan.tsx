@@ -63,6 +63,8 @@ export default function PlanScreen() {
   const { plan, loading, reload } = usePlan();
   const { state, retry } = useOffer(plan);
   const [busy, setBusy] = useState(false);
+  /** Set at once on press, so a second tap before the re-render cannot start a second purchase. */
+  const running = useRef(false);
   const [message, setMessage] = useState<{ flow: FlowMessage; at: 'footer' | 'body' } | undefined>(
     undefined,
   );
@@ -107,13 +109,15 @@ export default function PlanScreen() {
 
   /** `at` keeps the message next to the button that started it. */
   async function run(task: () => Promise<FlowMessage | undefined>, at: 'footer' | 'body') {
-    if (busy) return;
+    if (busy || running.current) return;
+    running.current = true;
     setBusy(true);
     setMessage(undefined);
     try {
       const flow = await task();
       setMessage(flow === undefined ? undefined : { flow, at });
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }

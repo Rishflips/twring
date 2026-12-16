@@ -204,4 +204,46 @@ describe('plan screen', () => {
     expect(withLabel(tree, 'Restore purchases')).toHaveLength(1);
     expect(cards(tree).every((c) => c.props.selected === false)).toBe(true);
   });
+
+  it('a double tap on the buy button before the screen re-renders buys once', () => {
+    mocks.buyFlow.mockReturnValue(new Promise(() => undefined));
+    const tree = render(freePlan);
+    const button = buyButtons(tree)[0];
+    button?.props.onPress?.();
+    button?.props.onPress?.();
+    expect(mocks.buyFlow).toHaveBeenCalledTimes(1);
+  });
+
+  it('a chosen card that stops being buyable falls back to the default', () => {
+    let tree = render(freePlan);
+    cards(tree)
+      .find((c) => c.props.card?.id === 'plus')
+      ?.props.onSelect?.();
+    tree = render({ ...freePlan, id: 'plus', store: 'play_store' });
+    expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Get Pro, $19.99 a month']);
+  });
+
+  it('a Plus user is offered Pro; a trial user gets Plus and the top-up', () => {
+    let tree = render({ ...freePlan, id: 'plus', store: 'play_store' });
+    expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Get Pro, $19.99 a month']);
+    mocks.state = [];
+    tree = render({ ...freePlan, id: 'trial' });
+    expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Get Plus, $9.99 a month']);
+    expect(withLabel(tree, 'Buy 100 minutes, $8.99')).toHaveLength(1);
+  });
+
+  it('no top-up when the server says no', () => {
+    const tree = render({ ...freePlan, can_buy_topup: false });
+    expect(withLabel(tree, 'Buy 100 minutes, $8.99')).toEqual([]);
+  });
+
+  it('calls the same hooks while loading and once loaded', () => {
+    mocks.plan = freePlan;
+    mocks.cursor = 0;
+    PlanScreen();
+    const loadingSlots = mocks.cursor;
+    mocks.state = [];
+    render(freePlan);
+    expect(mocks.cursor).toBe(loadingSlots);
+  });
 });
