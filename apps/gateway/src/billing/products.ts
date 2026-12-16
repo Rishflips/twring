@@ -23,6 +23,12 @@ const PRODUCTS: ReadonlyMap<string, ProductKind> = new Map<string, ProductKind>(
   ['twring_plus_founding_monthly', PLUS_FOUNDING],
   ['twring_pro_monthly', PRO],
   ['twring_topup_minutes', TOPUP],
+  // App Store, Twring Staging: Apple product ids are unique across the whole developer account,
+  // so the staging app sells the same products under `_stg` ids (its own RevenueCat project).
+  ['twring_plus_monthly_stg', PLUS],
+  ['twring_plus_founding_monthly_stg', PLUS_FOUNDING],
+  ['twring_pro_monthly_stg', PRO],
+  ['twring_topup_minutes_stg', TOPUP],
   // Google Play (the top-up shares the App Store id)
   ['twring_plus:monthly', PLUS],
   ['twring_plus:founding-monthly', PLUS_FOUNDING],

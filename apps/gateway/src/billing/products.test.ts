@@ -15,6 +15,24 @@ describe('productFor', () => {
     expect(productFor('twring_pro:monthly')).toEqual(pro);
     expect(productFor('twring_topup_minutes')).toEqual({ kind: 'topup', seconds: 6000 });
   });
+  it('maps the Twring Staging App Store ids', () => {
+    expect(productFor('twring_plus_monthly_stg')).toEqual({
+      kind: 'subscription',
+      plan: 'plus',
+      founding: false,
+    });
+    expect(productFor('twring_plus_founding_monthly_stg')).toEqual({
+      kind: 'subscription',
+      plan: 'plus',
+      founding: true,
+    });
+    expect(productFor('twring_pro_monthly_stg')).toEqual({
+      kind: 'subscription',
+      plan: 'pro',
+      founding: false,
+    });
+    expect(productFor('twring_topup_minutes_stg')).toEqual({ kind: 'topup', seconds: 6000 });
+  });
   it('knows nothing else', () => {
     expect(productFor('something_else')).toBeUndefined();
     expect(productFor('twring_plus')).toBeUndefined();
