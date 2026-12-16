@@ -108,6 +108,34 @@ describe('CallRuntime lifecycle', () => {
     expect(ended).toEqual([{ reason: 'gateway_disconnected', failed: true }]);
   });
 
+  it('counts the room closing after the caller left as the caller leaving, not a failure', async () => {
+    const { runtime, transport, scheduler, ended } = setup();
+    await runtime.start();
+    transport.emit({ type: 'caller_joined' });
+    transport.emit({ type: 'caller_left' });
+    scheduler.advance(CALL_TIMEOUTS.callerRejoinGraceMs - 500);
+    transport.emit({ type: 'disconnected', reason: 'ROOM_CLOSED' });
+    await flushMicrotasks();
+    expect(ended).toEqual([{ reason: 'caller_left', failed: false }]);
+  });
+
+  it('still fails when the room closes while the caller is in it', async () => {
+    const { runtime, transport, ended } = setup();
+    await runtime.start();
+    transport.emit({ type: 'caller_joined' });
+    transport.emit({ type: 'disconnected', reason: 'ROOM_CLOSED' });
+    await flushMicrotasks();
+    expect(ended).toEqual([{ reason: 'gateway_disconnected', failed: true }]);
+  });
+
+  it('still fails when the room closes before the caller ever joined', async () => {
+    const { runtime, transport, ended } = setup();
+    await runtime.start();
+    transport.emit({ type: 'disconnected', reason: 'ROOM_CLOSED' });
+    await flushMicrotasks();
+    expect(ended).toEqual([{ reason: 'gateway_disconnected', failed: true }]);
+  });
+
   it('ends exactly once and cleans up every timer', async () => {
     const { runtime, transport, scheduler, ended } = setup();
     await runtime.start();
