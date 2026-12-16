@@ -103,7 +103,7 @@ describe('GET /v1/me/usage plan block', () => {
       seconds_left: 900,
       paywall: true,
       offering: 'default',
-      can_buy_topup: false,
+      can_buy_topup: true,
       trial_available: false,
     });
     expect(body.call_seconds_allowed).toBe(3600);

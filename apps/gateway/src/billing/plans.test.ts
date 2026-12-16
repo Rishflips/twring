@@ -12,7 +12,7 @@ describe('plan rules (approved card 2026-12-09)', () => {
       daySeconds: null,
       countsSpeech: true,
       storageBytes: 100 * MB,
-      canBuyTopUp: false,
+      canBuyTopUp: true,
       hidesPaywall: false,
     });
     expect(PLAN_RULES.trial).toEqual({
@@ -20,7 +20,7 @@ describe('plan rules (approved card 2026-12-09)', () => {
       daySeconds: 30 * 60,
       countsSpeech: true,
       storageBytes: 100 * MB,
-      canBuyTopUp: false,
+      canBuyTopUp: true,
       hidesPaywall: false,
     });
     expect(PLAN_RULES.tester).toEqual({

@@ -8,8 +8,9 @@ export const ONE_MINUTE_SECONDS = 60;
 export type TimeLeftNotice = 'five' | 'one';
 
 /**
- * `plan`: the person's voice minutes while billing is on (ADR-057); `paid`: the same on Plus or Pro,
- * the only plans that can top up; `noPaywall`: the same where the app hides the paywall (the
+ * `plan`: the person's voice minutes while billing is on (ADR-057) on Free or the trial; `paid`: the
+ * same on Plus or Pro. Everyone who sees the plan screen can buy a top-up, so both share one wording;
+ * `noPaywall`: the same where the app hides the paywall (the
  * testers' month), so it names no plan or top-up; `daily`: today's allowance.
  */
 export type TimeLeftKind = 'plan' | 'paid' | 'noPaywall' | 'daily';
@@ -17,7 +18,7 @@ export type TimeLeftKind = 'plan' | 'paid' | 'noPaywall' | 'daily';
 export const TIME_LEFT_COPY: Record<TimeLeftKind, Record<TimeLeftNotice, string>> = {
   plan: {
     five: 'About 5 voice minutes left.',
-    one: 'About 1 voice minute left. Choose a plan in Settings.',
+    one: 'About 1 voice minute left. Top up or choose a plan in Settings.',
   },
   noPaywall: {
     five: 'About 5 voice minutes left.',
