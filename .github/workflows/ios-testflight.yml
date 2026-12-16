@@ -18,6 +18,11 @@ on:
         description: 'Upload to App Store Connect (off: sign and export only)'
         type: boolean
         default: true
+      runner:
+        description: 'Mac machine: macos-15 (Apple chip), or macos-15-intel when those are busy and runs get cancelled'
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 
 permissions:
   contents: read
@@ -29,8 +34,9 @@ concurrency:
 jobs:
   testflight:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-15
-    timeout-minutes: 90
+    runs-on: ${{ inputs.runner }}
+    # Intel machines build more slowly.
+    timeout-minutes: ${{ inputs.runner == 'macos-15-intel' && 150 || 90 }}
     environment: testflight
     env:
       APP_VARIANT: ${{ inputs.app }}
