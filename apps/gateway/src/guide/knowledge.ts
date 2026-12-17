@@ -67,7 +67,7 @@ const PRICE_TODAY = `Price: free while Twring launches. There is no paid plan to
 
 /** The plans in plain words. No prices: the stores show them in each person's currency. */
 const PLAN_FACTS =
-  'Free: 15 voice minutes a month. New accounts start with a free 7-day trial of up to 30 voice minutes a day, with no card. Plus: 120 voice minutes a month. Pro: 250 voice minutes a month. The app shows the prices in your currency, in Settings, Plan. Plus and Pro can buy top-ups of 100 voice minutes, and top-up minutes never expire. Calls count by the clock, Listen counts 900 characters as a minute, and voice notes count their length. Every voice is on every plan. When your voice minutes run out, calls stop and your agents cannot ring you until minutes come back with the new month, a plan or a top-up. Cancel in your App Store or Google Play subscriptions. Refunds go through Apple or Google.';
+  'Free: 15 voice minutes a month. New accounts start with a free 7-day trial of up to 30 voice minutes a day, with no card. Plus: 120 voice minutes a month. Pro: 250 voice minutes a month. The app shows the prices in your currency, in Settings, Plan. Anyone, Free included, can buy a top-up of 100 voice minutes, and top-up minutes never expire. Calls count by the clock, Listen counts 900 characters as a minute, and voice notes count their length. Every voice is on every plan. When your voice minutes run out, calls stop and your agents cannot ring you until minutes come back with the new month, a plan or a top-up. Cancel in your App Store or Google Play subscriptions. Refunds go through Apple or Google.';
 
 const PRICE = {
   today: PRICE_TODAY,

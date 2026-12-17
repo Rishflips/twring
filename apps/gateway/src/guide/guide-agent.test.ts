@@ -295,6 +295,7 @@ describe('guide pricing phases', () => {
     expect(knowledge).toContain('Pro: 250 voice minutes a month');
     expect(knowledge).toContain('7-day trial of up to 30 voice minutes a day');
     expect(knowledge).toContain('top-up minutes never expire');
+    expect(knowledge).toContain('Anyone, Free included, can buy a top-up');
     expect(knowledge).toContain('your agents cannot ring you until minutes come back');
     expect(knowledge).toContain('Cancel in your App Store or Google Play subscriptions');
     expect(knowledge).toContain('Refunds go through Apple or Google');
