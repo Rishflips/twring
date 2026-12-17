@@ -7,13 +7,15 @@ import { dayMonth, minutesLine } from './plan-copy';
 export type PaidPlan = 'plus' | 'pro';
 
 export interface PlanCard {
-  id: 'free' | PaidPlan;
+  id: PaidPlan;
   name: string;
   /** The store's billed price and its length, the most prominent price on the card. */
   price?: string;
   body: string;
   note?: string;
   current: boolean;
+  /** Has a store package and is not the person's plan: the card can be chosen to buy. */
+  selectable: boolean;
   pkg?: StorePackage;
 }
 
@@ -34,8 +36,6 @@ export interface PaywallModel {
 
 export const paywallCopy = {
   title: 'Choose a plan',
-  voiceMinutes:
-    'Calls count by the clock. Listen counts 900 characters as a minute. Voice notes count their length.',
   offerFailed: "We couldn't load the prices. Check your connection and try again.",
   founding: 'Founding price, for life. 20% below Plus.',
   appleManage: 'Manage or cancel in Settings, Apple ID, Subscriptions.',
@@ -44,7 +44,6 @@ export const paywallCopy = {
 } as const;
 
 const BODY = {
-  free: '15 voice minutes a month.',
   plus: '120 voice minutes a month. All voices. 1 GB for files.',
   pro: '250 voice minutes a month. All voices. 5 GB for files.',
 } as const;
@@ -100,31 +99,29 @@ export function paywallModel(
 
   const loaded = offer !== undefined && (offer.plus !== undefined || offer.pro !== undefined);
   const current = plan.id === 'plus' || plan.id === 'pro' ? plan.id : 'free';
-  /** A trial or a complimentary account is not the Free plan, so no card says "Your plan". */
-  const onFree = plan.id === 'free';
-  const card = (id: PaidPlan, pkg: StorePackage | undefined, name: string): PlanCard => ({
-    id,
-    name,
-    body: BODY[id],
-    current: current === id,
-    ...(loaded && pkg !== undefined ? { price: priceText(pkg), pkg } : {}),
-    ...(id === 'plus' && plan.offering === 'founding' ? { note: paywallCopy.founding } : {}),
-  });
-  const cards: PlanCard[] = [
-    { id: 'free', name: 'Free', body: BODY.free, current: onFree },
-    card('plus', offer?.plus, 'Plus'),
-    card('pro', offer?.pro, 'Pro'),
-  ];
+  const card = (id: PaidPlan, pkg: StorePackage | undefined, name: string): PlanCard => {
+    const priced = loaded && pkg !== undefined;
+    return {
+      id,
+      name,
+      body: BODY[id],
+      current: current === id,
+      selectable: priced && current !== id,
+      ...(priced ? { price: priceText(pkg), pkg } : {}),
+      ...(id === 'plus' && plan.offering === 'founding' ? { note: paywallCopy.founding } : {}),
+    };
+  };
+  const cards: PlanCard[] = [card('plus', offer?.plus, 'Plus'), card('pro', offer?.pro, 'Pro')];
 
   const wanted: PaidPlan | undefined =
     current === 'free' ? 'plus' : current === 'plus' ? 'pro' : undefined;
   const primary =
-    loaded && wanted !== undefined && cards.some((c) => c.id === wanted && c.pkg !== undefined)
+    loaded && wanted !== undefined && cards.some((c) => c.id === wanted && c.selectable)
       ? wanted
       : undefined;
 
-  const paid = current !== 'free';
-  const topUpPkg = loaded && paid && plan.can_buy_topup ? offer?.topup : undefined;
+  // Everyone who sees the plan screen may top up; the server still decides via can_buy_topup.
+  const topUpPkg = loaded && plan.can_buy_topup ? offer?.topup : undefined;
   const topUp =
     topUpPkg === undefined
       ? undefined
@@ -134,7 +131,7 @@ export function paywallModel(
         };
 
   const currency = offer?.plus?.currencyCode ?? offer?.pro?.currencyCode;
-  const lines: string[] = [paywallCopy.voiceMinutes];
+  const lines: string[] = [];
   if (loaded) {
     lines.push(renewLine(platform));
     if (platform === 'ios') lines.push(paywallCopy.appleManage);
@@ -158,4 +155,20 @@ export function paywallModel(
     buttons,
     links: ['terms', 'privacy'],
   };
+}
+
+/** The footer button for a chosen card, e.g. "Get Plus, $9.99 a month". Only for a priced card. */
+export function buyLabel(card: PlanCard): string {
+  return `Get ${card.name}, ${card.price ?? ''}`;
+}
+
+/** The card to show as chosen: `selected` while it can still be bought, else the model's default. */
+export function selectionFor(
+  model: PaywallModel,
+  selected: PaidPlan | undefined,
+): PaidPlan | undefined {
+  if (selected !== undefined && model.cards.some((c) => c.id === selected && c.selectable)) {
+    return selected;
+  }
+  return model.primary;
 }

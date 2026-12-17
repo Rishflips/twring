@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Offer, StorePackage } from '@/platform/purchases-core';
 
-import { paywallModel } from './paywall-model';
+import { buyLabel, paywallModel, selectionFor } from './paywall-model';
 
 const freePlan: MeUsagePlan = {
   billing: 'on',
@@ -58,27 +58,26 @@ const ANDROID_RENEW =
   'Plus and Pro renew automatically every month until you cancel. Payment is charged to your Google account when you confirm. Your account is charged for the next month within 24 hours before the current one ends. Cancel at least 24 hours before the end of the period in Google Play subscriptions; you keep the plan until then.';
 
 describe('paywallModel', () => {
-  it('Free user on Android: Plus is primary, no top-up, all disclosures and links present', () => {
+  it('Free user on Android: Plus is primary, all disclosures and links present', () => {
     const m = paywallModel(freePlan, offer, 'android');
     expect(m.kind).toBe('offer');
     expect(m.primary).toBe('plus');
     expect(m.showTopUp).toBe(false);
     expect(m.lines).toContain(ANDROID_RENEW);
-    expect(m.lines).toContain(
-      'Calls count by the clock. Listen counts 900 characters as a minute. Voice notes count their length.',
-    );
+    expect(m.lines.join(' ')).not.toContain('Calls count by the clock');
     expect(m.links).toEqual(['terms', 'privacy']);
     expect(m.buttons).toEqual(expect.arrayContaining(['buy', 'restore', 'close']));
     expect(m.buttons).not.toContain('manage');
-    expect(m.cards.map((c) => [c.id, c.current])).toEqual([
-      ['free', true],
-      ['plus', false],
-      ['pro', false],
+    expect(m.cards.map((c) => [c.id, c.current, c.selectable])).toEqual([
+      ['plus', false, true],
+      ['pro', false, true],
     ]);
     const plus = m.cards.find((c) => c.id === 'plus');
     expect(plus?.price).toBe('$9.99 a month');
     expect(plus?.body).toBe('120 voice minutes a month. All voices. 1 GB for files.');
-    expect(m.cards[0]?.body).toBe('15 voice minutes a month.');
+    expect(plus && buyLabel(plus)).toBe('Get Plus, $9.99 a month');
+    const pro = m.cards.find((c) => c.id === 'pro');
+    expect(pro && buyLabel(pro)).toBe('Get Pro, $19.99 a month');
   });
 
   it('a trial marks no card as your plan, and Plus stays primary', () => {
@@ -95,6 +94,10 @@ describe('paywallModel', () => {
   it('Plus user: top-up offered, Pro is primary, manage shown', () => {
     const m = paywallModel(plusPlan, offer, 'android');
     expect(m.primary).toBe('pro');
+    const plus = m.cards.find((c) => c.id === 'plus');
+    expect(plus?.current).toBe(true);
+    expect(plus?.selectable).toBe(false);
+    expect(m.cards.find((c) => c.id === 'pro')?.selectable).toBe(true);
     expect(m.showTopUp).toBe(true);
     expect(m.topUp?.line).toBe('100 voice minutes, $8.99, one time. They never expire.');
     expect(m.buttons).toContain('manage');
@@ -104,14 +107,20 @@ describe('paywallModel', () => {
   it('Pro user: nothing bigger to sell, top-up and manage stay', () => {
     const m = paywallModel({ ...plusPlan, id: 'pro' }, offer, 'ios');
     expect(m.primary).toBeUndefined();
+    expect(m.cards.find((c) => c.id === 'plus')?.selectable).toBe(true);
+    expect(m.cards.find((c) => c.id === 'pro')?.selectable).toBe(false);
     expect(m.showTopUp).toBe(true);
     expect(m.buttons).toContain('manage');
   });
 
-  it('Free user never sees the top-up even if the store sells one', () => {
-    expect(paywallModel({ ...freePlan, can_buy_topup: true }, offer, 'android').showTopUp).toBe(
-      false,
-    );
+  it('Free and trial users can top up when the server allows it', () => {
+    const m = paywallModel({ ...freePlan, can_buy_topup: true }, offer, 'android');
+    expect(m.showTopUp).toBe(true);
+    expect(m.topUp?.pkg.productId).toBe('twring_topup_100');
+    expect(
+      paywallModel({ ...freePlan, id: 'trial', can_buy_topup: true }, offer, 'ios').showTopUp,
+    ).toBe(true);
+    expect(paywallModel(freePlan, offer, 'android').topUp).toBeUndefined();
   });
 
   it('tester: no buy buttons at all', () => {
@@ -142,12 +151,16 @@ describe('paywallModel', () => {
   });
 
   it('founder: the founding package replaces Plus', () => {
-    const founding: Offer = { ...offer, plus: pkg('twring_plus_founding', '$7.99') };
+    const founding: Offer = { ...offer, plus: pkg('twring_plus_founding_monthly', '$7.99') };
     const m = paywallModel({ ...freePlan, offering: 'founding' }, founding, 'ios');
     const plus = m.cards.find((c) => c.id === 'plus');
+    expect(m.primary).toBe('plus');
+    expect(plus?.selectable).toBe(true);
     expect(plus?.price).toBe('$7.99 a month');
     expect(plus?.note).toBe('Founding price, for life. 20% below Plus.');
-    expect(plus?.pkg?.productId).toBe('twring_plus_founding');
+    expect(plus?.pkg?.productId).toBe('twring_plus_founding_monthly');
+    expect(plus && buyLabel(plus)).toBe('Get Plus, $7.99 a month');
+    expect(m.cards.find((c) => c.id === 'pro')?.note).toBeUndefined();
     expect(paywallModel(freePlan, offer, 'ios').cards.find((c) => c.id === 'plus')?.note).toBe(
       undefined,
     );
@@ -181,8 +194,22 @@ describe('paywallModel', () => {
     expect(m.buttons).toEqual(expect.arrayContaining(['retry', 'restore', 'close']));
     expect(m.buttons).not.toContain('buy');
     expect(m.cards.every((c) => c.price === undefined)).toBe(true);
+    expect(m.cards.some((c) => c.selectable)).toBe(false);
+    expect(selectionFor(m, 'pro')).toBeUndefined();
     expect(m.primary).toBeUndefined();
     expect(m.lines.join(' ')).not.toMatch(/\$|₹/);
+  });
+
+  it('selectionFor keeps a buyable choice and falls back to the default otherwise', () => {
+    const free = paywallModel(freePlan, offer, 'android');
+    expect(selectionFor(free, undefined)).toBe('plus');
+    expect(selectionFor(free, 'pro')).toBe('pro');
+    const plus = paywallModel(plusPlan, offer, 'android');
+    expect(selectionFor(plus, 'plus')).toBe('pro');
+    const pro = paywallModel({ ...plusPlan, id: 'pro' }, offer, 'android');
+    expect(selectionFor(pro, 'pro')).toBeUndefined();
+    expect(selectionFor(pro, 'plus')).toBe('plus');
+    expect(selectionFor(pro, undefined)).toBeUndefined();
   });
 
   it('a store that sells nothing for this person counts as failed', () => {

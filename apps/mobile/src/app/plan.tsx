@@ -1,13 +1,21 @@
 import type { MeUsagePlan } from '@twring/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { twringApi } from '@/api';
 import { buyFlow, restoreFlow, type FlowDeps, type FlowMessage } from '@/billing/buy-flow';
-import { paywallCopy, paywallModel, type PlanCard } from '@/billing/paywall-model';
+import {
+  buyLabel,
+  paywallCopy,
+  paywallModel,
+  selectionFor,
+  type PaidPlan,
+  type PlanCard,
+} from '@/billing/paywall-model';
 import { planName } from '@/billing/plan-copy';
 import { usePlan } from '@/billing/use-plan';
 import { GhostButton } from '@/components/GhostButton';
+import { Icon } from '@/components/Icon';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { goBack, Screen } from '@/components/Screen';
 import { Skeleton } from '@/components/Skeleton';
@@ -55,9 +63,13 @@ export default function PlanScreen() {
   const { plan, loading, reload } = usePlan();
   const { state, retry } = useOffer(plan);
   const [busy, setBusy] = useState(false);
+  /** Set at once on press, so a second tap before the re-render cannot start a second purchase. */
+  const running = useRef(false);
   const [message, setMessage] = useState<{ flow: FlowMessage; at: 'footer' | 'body' } | undefined>(
     undefined,
   );
+  /** The card the person tapped; shown through selectionFor so it falls back to the default. */
+  const [selected, setSelected] = useState<PaidPlan | undefined>(undefined);
   const later = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(later.current), []);
   const [legalNotice, setLegalNotice] = useState<string | undefined>(undefined);
@@ -97,71 +109,103 @@ export default function PlanScreen() {
 
   /** `at` keeps the message next to the button that started it. */
   async function run(task: () => Promise<FlowMessage | undefined>, at: 'footer' | 'body') {
-    if (busy) return;
+    if (busy || running.current) return;
+    running.current = true;
     setBusy(true);
     setMessage(undefined);
     try {
       const flow = await task();
       setMessage(flow === undefined ? undefined : { flow, at });
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
-  const buy = (pkg: StorePackage, what: 'plus' | 'pro' | 'topup', at: 'footer' | 'body') =>
+  const buy = (pkg: StorePackage, what: PaidPlan | 'topup', at: 'footer' | 'body') =>
     void run(() => buyFlow(deps, pkg, what), at);
   const messageView = (at: 'footer' | 'body') =>
     message?.at === at ? <MessageText message={message.flow} /> : null;
   const legal = async (url: string) => setLegalNotice(await openLegal(url));
 
-  const primaryCard = model.cards.find((c) => c.id === model.primary);
-  const footerButton =
-    primaryCard?.pkg !== undefined ? (
+  const chosenId = selectionFor(model, selected);
+  const chosen = model.cards.find((c) => c.id === chosenId && c.selectable);
+  const buyButton =
+    chosen?.pkg !== undefined ? (
       <PrimaryButton
-        label={`Get ${primaryCard.name}`}
+        label={buyLabel(chosen)}
         disabled={busy}
-        accessibilityHint={`Buys ${primaryCard.name} for ${primaryCard.price ?? ''}`}
-        onPress={() =>
-          buy(primaryCard.pkg as StorePackage, primaryCard.id as 'plus' | 'pro', 'footer')
-        }
+        accessibilityHint={`Buys ${chosen.name}`}
+        onPress={() => chosen.pkg !== undefined && buy(chosen.pkg, chosen.id, 'footer')}
       />
-    ) : model.buttons.includes('retry') ? (
-      <PrimaryButton label="Try again" disabled={busy} onPress={retry} />
     ) : undefined;
+  const footerButton =
+    buyButton ??
+    (model.buttons.includes('retry') ? (
+      <PrimaryButton label="Try again" disabled={busy} onPress={retry} />
+    ) : undefined);
+
+  /** Restore, Terms and Privacy: in the footer under a buy button, else in the body. Never both. */
+  const storeLinks = (
+    <>
+      {model.buttons.includes('restore') && (
+        <TextButton
+          label="Restore purchases"
+          disabled={busy}
+          accessibilityHint="Finds plans you already bought in the store"
+          onPress={() => void run(() => restoreFlow(deps), buyButton ? 'footer' : 'body')}
+        />
+      )}
+      {model.links.includes('terms') && (
+        <TextButton
+          label="Terms of Use"
+          accessibilityRole="link"
+          onPress={() => void legal(TERMS_URL)}
+        />
+      )}
+      {model.links.includes('privacy') && (
+        <TextButton
+          label="Privacy Policy"
+          accessibilityRole="link"
+          onPress={() => void legal(PRIVACY_POLICY_URL)}
+        />
+      )}
+    </>
+  );
+
   const footer =
     footerButton === undefined ? undefined : (
       <View style={styles.footer}>
         {messageView('footer')}
         {footerButton}
+        {buyButton !== undefined && (
+          <>
+            <Text style={[type.caption, { color: palette.textSecondary }]}>
+              Renews every month until you cancel.
+            </Text>
+            <View style={styles.links}>{storeLinks}</View>
+          </>
+        )}
       </View>
     );
 
   return (
     <Screen title={paywallCopy.title} back footer={footer}>
       <View style={styles.body}>
-        <View style={styles.current} accessible>
-          <Text style={[type.headline, { color: palette.textPrimary }]}>{planName(plan.id)}</Text>
-          <Text style={[type.body, { color: palette.textSecondary }]}>{model.currentLine}</Text>
-        </View>
+        <Text style={[type.body, { color: palette.textSecondary }]}>
+          {`${planName(plan.id)}: ${model.currentLine}`}
+        </Text>
 
-        {model.cards.map((card) => (
-          <PlanCardView
-            key={card.id}
-            card={card}
-            primary={card.id === model.primary}
-            busy={busy}
-            onBuy={(pkg) => buy(pkg, card.id as 'plus' | 'pro', 'body')}
-          />
-        ))}
-
-        {model.topUp !== undefined && (
-          <View style={[styles.card, { borderColor: palette.border }]}>
-            <Text style={[type.body, { color: palette.textPrimary }]}>{model.topUp.line}</Text>
-            <GhostButton
-              label="Buy 100 minutes"
-              disabled={busy}
-              accessibilityHint={`Buys 100 voice minutes for ${model.topUp.pkg.priceString}, one time`}
-              onPress={() => model.topUp !== undefined && buy(model.topUp.pkg, 'topup', 'body')}
-            />
+        {model.cards.length > 0 && (
+          <View accessibilityRole="radiogroup" style={styles.cards}>
+            {model.cards.map((card) => (
+              <PlanCardView
+                key={card.id}
+                card={card}
+                selected={card.id === chosen?.id}
+                busy={busy}
+                onSelect={() => setSelected(card.id)}
+              />
+            ))}
           </View>
         )}
 
@@ -173,34 +217,28 @@ export default function PlanScreen() {
           </Text>
         ))}
 
-        <View style={styles.links}>
-          {model.buttons.includes('restore') && (
-            <TextButton
-              label="Restore purchases"
+        {model.topUp !== undefined && (
+          <View style={styles.topUp}>
+            <Text style={[type.body, { color: palette.textPrimary }]}>Need more minutes?</Text>
+            <GhostButton
+              label={`Buy 100 minutes, ${model.topUp.pkg.priceString}`}
               disabled={busy}
-              accessibilityHint="Finds plans you already bought in the store"
-              onPress={() => void run(() => restoreFlow(deps), 'body')}
+              accessibilityHint="Buys 100 voice minutes, one time. They never expire."
+              onPress={() => model.topUp !== undefined && buy(model.topUp.pkg, 'topup', 'body')}
             />
-          )}
+            <Text style={[type.caption, { color: palette.textSecondary }]}>
+              One time. They never expire.
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.links}>
+          {buyButton === undefined && storeLinks}
           {model.buttons.includes('manage') && (
             <TextButton
               label="Manage subscription"
               accessibilityHint="Opens your subscriptions in the store"
               onPress={() => void store?.manage(plan.store).catch(() => undefined)}
-            />
-          )}
-          {model.links.includes('terms') && (
-            <TextButton
-              label="Terms of Use"
-              accessibilityRole="link"
-              onPress={() => void legal(TERMS_URL)}
-            />
-          )}
-          {model.links.includes('privacy') && (
-            <TextButton
-              label="Privacy Policy"
-              accessibilityRole="link"
-              onPress={() => void legal(PRIVACY_POLICY_URL)}
             />
           )}
           <TextButton label="Close" onPress={goBack} />
@@ -231,38 +269,34 @@ function MessageText({ message }: { message: FlowMessage }) {
   );
 }
 
+/**
+ * One paid plan. A card that can be bought is a radio choice (the look of Choice: accent border
+ * and a filled check mark when chosen); the person's own plan only carries its "Your plan" tag.
+ */
 function PlanCardView({
   card,
-  primary,
+  selected,
   busy,
-  onBuy,
+  onSelect,
 }: {
   card: PlanCard;
-  primary: boolean;
+  selected: boolean;
   busy: boolean;
-  onBuy: (pkg: StorePackage) => void;
+  onSelect: () => void;
 }) {
   const palette = usePalette();
-  const canBuy = card.pkg !== undefined && !card.current && !primary && card.id !== 'free';
-  return (
-    <View
-      style={[
-        styles.card,
-        { borderColor: card.current || primary ? palette.borderAccent : palette.border },
-      ]}
-    >
-      <View
-        accessible
-        accessibilityLabel={[
-          card.name,
-          card.current ? 'your plan' : undefined,
-          card.price,
-          card.body,
-          card.note,
-        ]
-          .filter((part) => part !== undefined)
-          .join('. ')}
-      >
+  const label = [
+    card.name,
+    card.current ? 'your plan' : undefined,
+    card.price,
+    card.body,
+    card.note,
+  ]
+    .filter((part) => part !== undefined)
+    .join('. ');
+  const content = (
+    <>
+      <View style={styles.cardText}>
         <Text style={[type.headline, { color: palette.textPrimary }]}>
           {card.name}
           {card.current ? (
@@ -277,22 +311,75 @@ function PlanCardView({
           <Text style={[type.caption, { color: palette.accent }]}>{card.note}</Text>
         )}
       </View>
-      {canBuy && card.pkg !== undefined && (
-        <GhostButton
-          label={`Get ${card.name}`}
-          disabled={busy}
-          accessibilityHint={`Buys ${card.name} for ${card.price ?? ''}`}
-          onPress={() => card.pkg !== undefined && onBuy(card.pkg)}
-        />
+      {card.selectable && (
+        <View
+          style={[
+            styles.mark,
+            {
+              borderColor: selected ? palette.accent : palette.borderStrong,
+              backgroundColor: selected ? palette.accent : 'transparent',
+            },
+          ]}
+        >
+          {selected && <Icon name="check" size={13} color={palette.onAccent} strokeWidth={2.5} />}
+        </View>
       )}
-    </View>
+    </>
+  );
+  if (!card.selectable) {
+    return (
+      <View
+        accessible
+        accessibilityLabel={label}
+        style={[styles.card, { borderColor: palette.border }]}
+      >
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected, checked: selected, disabled: busy }}
+      accessibilityLabel={label}
+      disabled={busy}
+      onPress={onSelect}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          borderColor: selected ? palette.borderAccent : palette.border,
+          backgroundColor: selected ? palette.accentTint : 'transparent',
+          opacity: pressed ? 0.8 : 1,
+        },
+      ]}
+    >
+      {content}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   body: { gap: space.lg, paddingBottom: space.xl },
-  current: { gap: space.xs },
+  cards: { gap: space.md },
   footer: { gap: space.sm },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  card: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: space.lg,
+  },
+  cardText: { flex: 1, gap: space.sm },
+  mark: {
+    width: 20,
+    height: 20,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topUp: { gap: space.sm },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

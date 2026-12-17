@@ -34,7 +34,7 @@ describe('planBlock', () => {
       topup_seconds: 0,
       seconds_left: 779,
       offering: 'default',
-      can_buy_topup: false,
+      can_buy_topup: true,
       paywall: true,
       storage_bytes_allowed: block.storage_bytes_allowed,
       trial_available: false,

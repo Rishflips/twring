@@ -125,14 +125,16 @@ describe('useTimeLeftNotice', () => {
     expect(h.announce).toHaveBeenLastCalledWith(one);
   });
 
-  it('never offers a top-up to Free or trial (owner, 2026-12-09)', async () => {
+  it('offers Free a top-up too (owner, 2026-12-16)', async () => {
     h.usage.mockResolvedValue({
       ...usage(0, 3600),
       plan: { billing: 'on', id: 'free', seconds_left: 50 },
     });
     render(1000, 1000);
     await flush();
-    expect(render(1000, 2000)).toBe('About 1 voice minute left. Choose a plan in Settings.');
+    expect(render(1000, 2000)).toBe(
+      'About 1 voice minute left. Top up or choose a plan in Settings.',
+    );
   });
 
   it('with billing on, warns in daily wording when the daily allowance ends the call first', async () => {

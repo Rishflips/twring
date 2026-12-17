@@ -26,7 +26,7 @@ export const PLAN_RULES: Readonly<Record<PlanId, Readonly<PlanRules>>> = {
     daySeconds: null,
     countsSpeech: true,
     storageBytes: FREE_STORAGE,
-    canBuyTopUp: false,
+    canBuyTopUp: true,
     hidesPaywall: false,
   },
   trial: {
@@ -34,7 +34,7 @@ export const PLAN_RULES: Readonly<Record<PlanId, Readonly<PlanRules>>> = {
     daySeconds: 30 * 60,
     countsSpeech: true,
     storageBytes: FREE_STORAGE,
-    canBuyTopUp: false,
+    canBuyTopUp: true,
     hidesPaywall: false,
   },
   tester: {
