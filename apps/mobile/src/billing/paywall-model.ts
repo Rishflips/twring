@@ -14,7 +14,10 @@ export interface PlanCard {
   body: string;
   note?: string;
   current: boolean;
-  /** Has a store package and is not the person's plan: the card can be chosen to buy. */
+  /**
+   * The card is a choice the person taps: only on Free or a trial, where Plus and Pro are both
+   * open. On Plus the one way up is the upgrade button; on Pro nothing is bought from the cards.
+   */
   selectable: boolean;
   pkg?: StorePackage;
 }
@@ -26,7 +29,10 @@ export interface PaywallModel {
   kind: 'offer' | 'offer_failed' | 'tester' | 'none';
   currentLine: string;
   cards: PlanCard[];
+  /** The plan the footer button buys when the person has not tapped a card. */
   primary?: PaidPlan;
+  /** True on Plus: the footer button upgrades to Pro instead of starting a plan. */
+  upgrade: boolean;
   showTopUp: boolean;
   topUp?: { pkg: StorePackage; line: string };
   lines: string[];
@@ -77,6 +83,7 @@ export function paywallModel(
       plan.tester_ends_at === undefined ? '' : ` until ${dayMonth(plan.tester_ends_at)}`;
     return {
       cards: [],
+      upgrade: false,
       showTopUp: false,
       links: [],
       kind: 'tester',
@@ -88,6 +95,7 @@ export function paywallModel(
   if (plan.billing !== 'on' || !plan.paywall || plan.offering === 'none') {
     return {
       cards: [],
+      upgrade: false,
       showTopUp: false,
       links: [],
       kind: 'none',
@@ -106,7 +114,7 @@ export function paywallModel(
       name,
       body: BODY[id],
       current: current === id,
-      selectable: priced && current !== id,
+      selectable: priced && current === 'free',
       ...(priced ? { price: priceText(pkg), pkg } : {}),
       ...(id === 'plus' && plan.offering === 'founding' ? { note: paywallCopy.founding } : {}),
     };
@@ -116,7 +124,7 @@ export function paywallModel(
   const wanted: PaidPlan | undefined =
     current === 'free' ? 'plus' : current === 'plus' ? 'pro' : undefined;
   const primary =
-    loaded && wanted !== undefined && cards.some((c) => c.id === wanted && c.selectable)
+    loaded && wanted !== undefined && cards.some((c) => c.id === wanted && c.pkg !== undefined)
       ? wanted
       : undefined;
 
@@ -149,6 +157,7 @@ export function paywallModel(
     currentLine,
     cards,
     ...(primary === undefined ? {} : { primary }),
+    upgrade: current === 'plus' && primary === 'pro',
     showTopUp: topUp !== undefined,
     ...(topUp === undefined ? {} : { topUp }),
     lines,
@@ -157,12 +166,18 @@ export function paywallModel(
   };
 }
 
-/** The footer button for a chosen card, e.g. "Get Plus, $9.99 a month". Only for a priced card. */
-export function buyLabel(card: PlanCard): string {
-  return `Get ${card.name}, ${card.price ?? ''}`;
+/**
+ * The footer button for the card it buys: "Get Plus, $9.99 a month", or on Plus
+ * "Upgrade to Pro, $19.99 a month". Only for a priced card.
+ */
+export function buyLabel(card: PlanCard, upgrade = false): string {
+  return `${upgrade ? 'Upgrade to' : 'Get'} ${card.name}, ${card.price ?? ''}`;
 }
 
-/** The card to show as chosen: `selected` while it can still be bought, else the model's default. */
+/**
+ * The plan the footer button buys: the tapped card while it is still a choice, else the model's
+ * default (Plus on Free, Pro on Plus, nothing on Pro).
+ */
 export function selectionFor(
   model: PaywallModel,
   selected: PaidPlan | undefined,

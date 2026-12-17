@@ -62,6 +62,7 @@ describe('paywallModel', () => {
     const m = paywallModel(freePlan, offer, 'android');
     expect(m.kind).toBe('offer');
     expect(m.primary).toBe('plus');
+    expect(m.upgrade).toBe(false);
     expect(m.showTopUp).toBe(false);
     expect(m.lines).toContain(ANDROID_RENEW);
     expect(m.lines.join(' ')).not.toContain('Calls count by the clock');
@@ -91,24 +92,28 @@ describe('paywallModel', () => {
     expect(paywallModel({ ...freePlan, id: 'trial' }, offer, 'ios').primary).toBe('plus');
   });
 
-  it('Plus user: top-up offered, Pro is primary, manage shown', () => {
+  it('Plus user: no card to choose, one upgrade to Pro, top-up and manage shown', () => {
     const m = paywallModel(plusPlan, offer, 'android');
     expect(m.primary).toBe('pro');
+    expect(m.upgrade).toBe(true);
     const plus = m.cards.find((c) => c.id === 'plus');
     expect(plus?.current).toBe(true);
-    expect(plus?.selectable).toBe(false);
-    expect(m.cards.find((c) => c.id === 'pro')?.selectable).toBe(true);
+    expect(m.cards.map((c) => c.selectable)).toEqual([false, false]);
+    const pro = m.cards.find((c) => c.id === 'pro');
+    expect(pro?.pkg?.productId).toBe('twring_pro_monthly');
+    expect(pro && buyLabel(pro, m.upgrade)).toBe('Upgrade to Pro, $19.99 a month');
     expect(m.showTopUp).toBe(true);
     expect(m.topUp?.line).toBe('100 voice minutes, $8.99, one time. They never expire.');
     expect(m.buttons).toContain('manage');
     expect(m.cards.find((c) => c.current)?.id).toBe('plus');
   });
 
-  it('Pro user: nothing bigger to sell, top-up and manage stay', () => {
+  it('Pro user: no card to choose and nothing to buy from the cards, top-up and manage stay', () => {
     const m = paywallModel({ ...plusPlan, id: 'pro' }, offer, 'ios');
     expect(m.primary).toBeUndefined();
-    expect(m.cards.find((c) => c.id === 'plus')?.selectable).toBe(true);
-    expect(m.cards.find((c) => c.id === 'pro')?.selectable).toBe(false);
+    expect(m.upgrade).toBe(false);
+    expect(m.cards.map((c) => c.selectable)).toEqual([false, false]);
+    expect(m.cards.find((c) => c.current)?.id).toBe('pro');
     expect(m.showTopUp).toBe(true);
     expect(m.buttons).toContain('manage');
   });
@@ -206,10 +211,26 @@ describe('paywallModel', () => {
     expect(selectionFor(free, 'pro')).toBe('pro');
     const plus = paywallModel(plusPlan, offer, 'android');
     expect(selectionFor(plus, 'plus')).toBe('pro');
+    expect(selectionFor(plus, undefined)).toBe('pro');
     const pro = paywallModel({ ...plusPlan, id: 'pro' }, offer, 'android');
     expect(selectionFor(pro, 'pro')).toBeUndefined();
-    expect(selectionFor(pro, 'plus')).toBe('plus');
+    expect(selectionFor(pro, 'plus')).toBeUndefined();
     expect(selectionFor(pro, undefined)).toBeUndefined();
+  });
+
+  it('a Plus user whose store has no Pro gets no upgrade and no choice', () => {
+    const m = paywallModel(plusPlan, { plus: offer.plus, topup: offer.topup }, 'android');
+    expect(m.primary).toBeUndefined();
+    expect(m.upgrade).toBe(false);
+    expect(m.cards.some((c) => c.selectable)).toBe(false);
+  });
+
+  it('a founding Plus user is offered the same upgrade to Pro', () => {
+    const founding: Offer = { ...offer, plus: pkg('twring_plus_founding_monthly', '$7.99') };
+    const m = paywallModel({ ...plusPlan, offering: 'founding' }, founding, 'ios');
+    expect(m.upgrade).toBe(true);
+    expect(m.primary).toBe('pro');
+    expect(m.cards.some((c) => c.selectable)).toBe(false);
   });
 
   it('a store that sells nothing for this person counts as failed', () => {

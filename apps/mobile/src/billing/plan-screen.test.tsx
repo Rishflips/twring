@@ -129,8 +129,10 @@ function elements(node: ReactNode): ReactElement<Props>[] {
 const withLabel = (tree: ReactElement, label: string) =>
   elements(tree).filter((e) => e.props.label === label);
 const buyButtons = (tree: ReactElement) =>
-  elements(tree).filter((e) => e.props.label?.startsWith('Get ') === true);
+  elements(tree).filter((e) => /^(Get|Upgrade to) /.test(e.props.label ?? ''));
 const cards = (tree: ReactElement) => elements(tree).filter((e) => e.props.card !== undefined);
+const choosable = (tree: ReactElement) =>
+  cards(tree).filter((c) => (c.props.card as { selectable?: boolean }).selectable === true);
 
 beforeEach(() => {
   mocks.state = [];
@@ -173,10 +175,51 @@ describe('plan screen', () => {
     }
   });
 
-  it('on Pro there is nothing to buy in the footer, Plus can still be chosen', () => {
-    const tree = render({ ...freePlan, id: 'pro', store: 'play_store' });
+  it('on Pro there is nothing to buy in the footer and no card to choose', () => {
+    const pro = { ...freePlan, id: 'pro' as const, store: 'play_store' as const };
+    let tree = render(pro);
     expect(buyButtons(tree)).toEqual([]);
+    expect(choosable(tree)).toEqual([]);
     expect(cards(tree).map((c) => c.props.selected)).toEqual([false, false]);
+    expect(withLabel(tree, 'Manage subscription')).toHaveLength(1);
+    // Even a stale tap from an earlier render cannot surface a buy button.
+    cards(tree)
+      .find((c) => c.props.card?.id === 'plus')
+      ?.props.onSelect?.();
+    tree = render(pro);
+    expect(buyButtons(tree)).toEqual([]);
+  });
+
+  it('on Plus no card is a choice; one button upgrades to Pro', () => {
+    const plus = { ...freePlan, id: 'plus' as const, store: 'play_store' as const };
+    let tree = render(plus);
+    expect(choosable(tree)).toEqual([]);
+    expect(cards(tree).map((c) => c.props.selected)).toEqual([false, false]);
+    expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Upgrade to Pro, $19.99 a month']);
+    cards(tree)
+      .find((c) => c.props.card?.id === 'plus')
+      ?.props.onSelect?.();
+    tree = render(plus);
+    expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Upgrade to Pro, $19.99 a month']);
+    buyButtons(tree)[0]?.props.onPress?.();
+    expect(mocks.buyFlow).toHaveBeenCalledWith(expect.anything(), offer.pro, 'pro');
+  });
+
+  it('on Free both cards are a choice and each tap moves the one button', () => {
+    let tree = render(freePlan);
+    expect(choosable(tree).map((c) => c.props.card?.id)).toEqual(['plus', 'pro']);
+    for (const [id, label] of [
+      ['pro', 'Get Pro, $19.99 a month'],
+      ['plus', 'Get Plus, $9.99 a month'],
+      ['pro', 'Get Pro, $19.99 a month'],
+    ] as const) {
+      cards(tree)
+        .find((c) => c.props.card?.id === id)
+        ?.props.onSelect?.();
+      tree = render(freePlan);
+      expect(buyButtons(tree).map((b) => b.props.label)).toEqual([label]);
+      expect(cards(tree).find((c) => c.props.selected)?.props.card?.id).toBe(id);
+    }
   });
 
   it('a Free user can buy the top-up', () => {
@@ -220,12 +263,12 @@ describe('plan screen', () => {
       .find((c) => c.props.card?.id === 'plus')
       ?.props.onSelect?.();
     tree = render({ ...freePlan, id: 'plus', store: 'play_store' });
-    expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Get Pro, $19.99 a month']);
+    expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Upgrade to Pro, $19.99 a month']);
   });
 
   it('a Plus user is offered Pro; a trial user gets Plus and the top-up', () => {
     let tree = render({ ...freePlan, id: 'plus', store: 'play_store' });
-    expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Get Pro, $19.99 a month']);
+    expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Upgrade to Pro, $19.99 a month']);
     mocks.state = [];
     tree = render({ ...freePlan, id: 'trial' });
     expect(buyButtons(tree).map((b) => b.props.label)).toEqual(['Get Plus, $9.99 a month']);

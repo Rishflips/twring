@@ -128,13 +128,13 @@ export default function PlanScreen() {
   const legal = async (url: string) => setLegalNotice(await openLegal(url));
 
   const chosenId = selectionFor(model, selected);
-  const chosen = model.cards.find((c) => c.id === chosenId && c.selectable);
+  const chosen = model.cards.find((c) => c.id === chosenId && c.pkg !== undefined && !c.current);
   const buyButton =
     chosen?.pkg !== undefined ? (
       <PrimaryButton
-        label={buyLabel(chosen)}
+        label={buyLabel(chosen, model.upgrade)}
         disabled={busy}
-        accessibilityHint={`Buys ${chosen.name}`}
+        accessibilityHint={model.upgrade ? `Moves you to ${chosen.name}` : `Buys ${chosen.name}`}
         onPress={() => chosen.pkg !== undefined && buy(chosen.pkg, chosen.id, 'footer')}
       />
     ) : undefined;
@@ -196,12 +196,15 @@ export default function PlanScreen() {
         </Text>
 
         {model.cards.length > 0 && (
-          <View accessibilityRole="radiogroup" style={styles.cards}>
+          <View
+            accessibilityRole={model.cards.some((c) => c.selectable) ? 'radiogroup' : undefined}
+            style={styles.cards}
+          >
             {model.cards.map((card) => (
               <PlanCardView
                 key={card.id}
                 card={card}
-                selected={card.id === chosen?.id}
+                selected={card.selectable && card.id === chosen?.id}
                 busy={busy}
                 onSelect={() => setSelected(card.id)}
               />
