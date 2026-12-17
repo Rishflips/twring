@@ -734,7 +734,7 @@ $19.99 a month (Rs 1,999). 250 voice minutes a month.
 
 ### Top-up
 
-$8.99 (Rs 899) for 100 voice minutes. You can buy one on Plus or Pro. Bought minutes never run out, and you keep them on any plan, even after you cancel or move to Free. They go away only if the store refunds the purchase or you delete your account.
+$8.99 (Rs 899) for 100 voice minutes. Anyone can buy one, Free included. Bought minutes never run out, and you keep them on any plan, even after you cancel or move to Free. They go away only if the store refunds the purchase or you delete your account.
 
 ### On every plan
 
@@ -793,7 +793,7 @@ Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a m
 One minute of a call, counted by the clock from when your agent first answers. Having a reply read aloud with Listen counts 900 characters as a minute, and a voice note you send counts its length. All three come out of the same minutes.
 
 **What happens when my minutes run out?**
-Calls stop and your agents can't ring you until you have minutes again: when the next month starts, when you move to a bigger plan, or when you buy a top-up on Plus or Pro. Chats keep working.
+Calls stop and your agents can't ring you until you have minutes again: when the next month starts, when you move to a bigger plan, or when you buy a top-up. Chats keep working.
 
 **How do I cancel?**
 Cancel in the App Store or Google Play, at least 24 hours before your plan renews. You keep your plan until the end of the month you paid for, then move to Free. Refunds are handled by Apple or Google under their own rules.

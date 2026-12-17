@@ -15,7 +15,7 @@ Twring is made by SaaSage Labs. It has a Free plan with 15 voice minutes a month
 - Chats: typed and voice-note chats with each agent, with files both ways.
 - Privacy: no call recordings; agent keys are stored encrypted; you can delete your data at any time.
 - Self-hosting: one command runs Twring on your own Linux server next to your agents.
-- Price: Free plan with 15 voice minutes a month; Plus $9.99 (Rs 999) a month with 120 minutes; Pro $19.99 (Rs 1,999) with 250; 100-minute top-ups for Plus and Pro. Paid plans start on 1 February 2027; until then Twring is free with a daily calling-time limit.
+- Price: Free plan with 15 voice minutes a month; Plus $9.99 (Rs 999) a month with 120 minutes; Pro $19.99 (Rs 1,999) with 250; 100-minute top-ups on any plan, Free included. Paid plans start on 1 February 2027; until then Twring is free with a daily calling-time limit.
 
 ## What Twring is not
 
