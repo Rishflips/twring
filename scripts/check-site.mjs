@@ -88,10 +88,10 @@ const PRICES = new Set([
   '$8.99',
   '$9.99',
   '$19.99',
-  'Rs 799',
-  'Rs 899',
-  'Rs 999',
-  'Rs 1,999',
+  'Rs 800',
+  'Rs 900',
+  'Rs 1,000',
+  'Rs 2,000',
 ]);
 const textFiles = (dir) =>
   readdirSync(dir).flatMap((name) => {

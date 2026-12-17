@@ -158,7 +158,7 @@ Join with your email and a 6-digit code.
 No. Twring listens only while a call is on, and never records or keeps your audio. The [privacy notice](https://twring.com/privacy) lists everything it does keep.
 
 **Is it free?**
-Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 1,000) a month with 120 minutes, and Pro is $19.99 (Rs 2,000) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
 
 **Can I run Twring on my own server?**
 Yes. One command sets up Twring on your own Linux server, next to your agents, with your own speech account. Your chats and files stay there, and so do your calls unless your server uses Twring's audio service. [Self-hosting](https://twring.com/self-hosting/) explains how, and why it may have a yearly charge later (free now).
@@ -400,7 +400,7 @@ A Twring call works like any other call on your phone, with Bluetooth if you lik
 No. Twring listens only while a call is on, and never records or keeps your audio. The [privacy notice](https://twring.com/privacy) lists everything it does keep.
 
 **Is Twring free?**
-Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 1,000) a month with 120 minutes, and Pro is $19.99 (Rs 2,000) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
 
 ---
 
@@ -495,7 +495,7 @@ Yes: OpenAI's ChatGPT app for iOS lets you start Codex tasks, approve commands a
 No. Twring listens only while a call is on, and never records or keeps your audio. The [privacy notice](https://twring.com/privacy) lists everything it does keep.
 
 **Is Twring free?**
-Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 1,000) a month with 120 minutes, and Pro is $19.99 (Rs 2,000) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
 
 ---
 
@@ -605,7 +605,7 @@ No. Only you can approve, by voice or tap on your phone or at the computer, thro
 No. Twring listens only while a call is on, and never records or keeps your audio. The [privacy notice](https://twring.com/privacy) lists everything it does keep.
 
 **Is Twring free?**
-Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 1,000) a month with 120 minutes, and Pro is $19.99 (Rs 2,000) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free. [Pricing](https://twring.com/pricing/) has the details.
 
 ---
 
@@ -726,15 +726,15 @@ $0. 15 voice minutes a month.
 
 ### Plus
 
-$9.99 a month (Rs 999). 120 voice minutes a month.
+$9.99 a month (Rs 1,000). 120 voice minutes a month.
 
 ### Pro
 
-$19.99 a month (Rs 1,999). 250 voice minutes a month.
+$19.99 a month (Rs 2,000). 250 voice minutes a month.
 
 ### Top-up
 
-$8.99 (Rs 899) for 100 voice minutes. Anyone can buy one, Free included. Bought minutes never run out, and you keep them on any plan, even after you cancel or move to Free. They go away only if the store refunds the purchase or you delete your account.
+$8.99 (Rs 900) for 100 voice minutes. Anyone can buy one, Free included. Bought minutes never run out, and you keep them on any plan, even after you cancel or move to Free. They go away only if the store refunds the purchase or you delete your account.
 
 ### On every plan
 
@@ -756,7 +756,7 @@ New accounts from 1 February 2027 get a 7-day trial: up to 30 voice minutes a da
 
 ### Founding price
 
-If you replied to our December email by 20 December 2026, Plus is 20% off for life: $7.99 a month (Rs 799) today. It's for Plus only, not Pro or top-ups.
+If you replied to our December email by 20 December 2026, Plus is 20% off for life: $7.99 a month (Rs 800) today. It's for Plus only, not Pro or top-ups.
 
 ### Paying and cancelling
 
@@ -787,7 +787,7 @@ Questions: support@twring.com. The full rules are in the [terms](https://twring.
 ### Questions
 
 **Is Twring free?**
-Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 999) a month with 120 minutes, and Pro is $19.99 (Rs 1,999) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free.
+Twring has a Free plan with 15 voice minutes a month. Plus is $9.99 (Rs 1,000) a month with 120 minutes, and Pro is $19.99 (Rs 2,000) with 250. New accounts get a 7-day trial with up to 30 minutes a day. Paid plans start on 1 February 2027. Self-hosting is free.
 
 **What is a voice minute?**
 One minute of a call, counted by the clock from when your agent first answers. Having a reply read aloud with Listen counts 900 characters as a minute, and a voice note you send counts its length. All three come out of the same minutes.
