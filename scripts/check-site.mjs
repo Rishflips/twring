@@ -109,7 +109,9 @@ for (const file of [
   // A placeholder such as SELLER_NAME_TBD must be filled in before the page ships.
   const placeholder = text.match(/\b[A-Z][A-Z_]*_TBD\b/);
   if (placeholder) fail(`${file}: still says ${placeholder[0]}; fill it in before merging.`);
-  for (const pattern of STALE) {
+  // The guide's knowledge picks its price text by phase; today's phase is still free on purpose.
+  const phased = file.replace(/\\/g, '/').endsWith('guide/knowledge.ts');
+  for (const pattern of phased ? [] : STALE) {
     const found = text.match(pattern);
     if (found) fail(`${file}: says "${found[0]}"; paid plans replaced it.`);
   }

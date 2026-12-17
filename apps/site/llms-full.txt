@@ -564,7 +564,7 @@ Hermes rings your phone | Not built in. An optional Hermes skill places calls th
 
 Setup | Your own Discord bot through the Hermes gateway (Connect and Speak permissions, the Opus codec) | `agentring connect hermes`, with an agentring.io account or your own relay | `hermes plugins install twring`, then `hermes twring link`
 
-Price | Free, plus any paid speech service you pick | Hosted free plan with 10 call minutes a month; free without limits on your own relay | Free while it launches, with a daily amount of calling time
+Price | Free, plus any paid speech service you pick | Hosted free plan with 10 call minutes a month; free without limits on your own relay | Free plan with 15 voice minutes a month; Plus and Pro from 1 February 2027, free with a daily limit until then
 
 - Hermes's own voice suits you if you already run Hermes in Discord or at the terminal and want nothing extra.
 
