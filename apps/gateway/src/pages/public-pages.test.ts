@@ -59,6 +59,13 @@ describe('public pages', () => {
     expect(PRIVACY_BODY_HTML).toMatch(/recovery key backup/);
   });
 
+  it('names who receives purchase data and keeps no readable email after deletion', () => {
+    expect(PRIVACY_BODY_HTML).toContain('<strong>RevenueCat</strong>');
+    expect(PRIVACY_BODY_HTML).toMatch(/store&#39;s transaction id|store's transaction id/);
+    expect(PRIVACY_BODY_HTML).toContain('no readable email address or phone id is kept');
+    expect(PRIVACY_BODY_HTML).toContain('<strong>Resend</strong>');
+  });
+
   it('says what Twring receives from a self-hosted server', () => {
     expect(PRIVACY_BODY_HTML).toContain('<h2>10. Self-hosted servers</h2>');
     expect(PRIVACY_BODY_HTML).toMatch(/sealed/i);

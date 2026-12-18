@@ -2,7 +2,7 @@
 
 > Twring is a phone app (Android and iPhone) that lets you call the AI agents you already run and talk to them in a live, real-time voice call: Claude Code, Codex, Hermes, or an agent server you can reach at its own web address, such as OpenClaw. Your agent can also ring your phone, full screen even when it is locked, when a job is done or needs your OK. No phone number or phone service account is needed. Twring handles the voice: speech recognition, speech, turn-taking and interruptions. Your agent keeps its own brain, memory, tools and permissions; Twring never runs its tools.
 
-Twring is made by SaaSage Labs. It is free while it launches, and anyone can join with their email. It does not record or keep call audio. The source is public on GitHub, and Twring can run on your own server.
+Twring is made by SaaSage Labs. It has a Free plan with 15 voice minutes a month, Plus and Pro plans for more, and anyone can join with their email. It does not record or keep call audio. The source is public on GitHub, and Twring can run on your own server.
 
 ## Key facts
 
@@ -15,7 +15,7 @@ Twring is made by SaaSage Labs. It is free while it launches, and anyone can joi
 - Chats: typed and voice-note chats with each agent, with files both ways.
 - Privacy: no call recordings; agent keys are stored encrypted; you can delete your data at any time.
 - Self-hosting: one command runs Twring on your own Linux server next to your agents.
-- Price: free while launching.
+- Price: Free plan with 15 voice minutes a month; Plus $9.99 (Rs 1,000) a month with 120 minutes; Pro $19.99 (Rs 2,000) with 250; 100-minute top-ups on any plan, Free included. Paid plans start on 1 February 2027; until then Twring is free with a daily calling-time limit.
 
 ## What Twring is not
 
@@ -38,7 +38,7 @@ Twring is made by SaaSage Labs. It is free while it launches, and anyone can joi
 - [Server guide](https://twring.com/self-hosting/guide/): install, update, back up and fix a self-hosted server
 - [Support](https://twring.com/support/): installing, calls, rings, account and data questions
 - [Why didn't my phone ring?](https://twring.com/support/phone-did-not-ring/): every check in order: Twring's Calls settings, notifications, quiet hours, same account, limits (6 rings an hour per agent), the computer and hooks
-- [Pricing](https://twring.com/pricing/): free while launching; daily calling-time limit; what you still pay others for; self-hosting free now, any later charge sold on twring.com only
+- [Pricing](https://twring.com/pricing/): Free 15 minutes a month, Plus $9.99 (Rs 1,000) with 120, Pro $19.99 (Rs 2,000) with 250, from 1 February 2027; what you still pay others for; self-hosting free now, any later charge sold on twring.com only
 - [Compare](https://twring.com/compare/): how Twring compares with Remote Control, voice dictation, VoiceMode, call-me plugins, agentring, ntfy and Happy, by job
 - [Twring vs Codex in the ChatGPT app](https://twring.com/vs/codex-chatgpt-mobile/): OpenAI's iPhone app for typing to Codex and approving commands vs talking to the Codex CLI on any phone
 - [Twring vs agentring](https://twring.com/vs/agentring/): both ring an app with no phone number; agentring's voice AI talks for your agent, Twring lets you talk to your agent itself

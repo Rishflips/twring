@@ -2,7 +2,7 @@
 
 **Operator:** {{OPERATOR}}\
 **Contact:** {{CONTACT_EMAIL}}\
-**Effective:** 8 December 2026
+**Effective:** 8 December 2026; the parts about plans and purchases apply from 1 February 2027
 
 Twring is a voice layer for an AI agent you already use. You connect your agent, then call it or type to it in a chat. Twring handles the audio and the chat; your agent does the thinking.
 
@@ -34,6 +34,8 @@ Speech providers: **Deepgram** (speech-to-text and text-to-speech). Some deploym
 - **Files in chats:** photos, PDFs and text files you send to an agent, or an agent sends you (up to 10 MB each). They are stored encrypted on the Twring server (AES-256-GCM) and reach the agent through short-lived links. Photos are re-encoded on your phone first, which removes location data. They are deleted when you clear the chat, delete the agent, or delete your data.
 - **Ringing (when an agent rings you):** each phone's push token (from Google's Firebase Cloud Messaging on Android, Apple's push service on iPhone), platform, and app variant, so Twring can make it ring; for a phone that opens sealed notifications, a sealing key for that phone, encrypted on the Twring server (AES-256-GCM); your Do Not Disturb and quiet-hours settings; and each ring's reason, agent, time, and outcome (answered, declined with your short note, missed, or cancelled). A missed ring also appears in your call summaries. To make the phone ring, the agent's name and the ring's reason pass through Google's or Apple's push service. Lock screens show only that an agent is calling; the reason appears once the phone is unlocked or the call is answered.
 - **Linked computers (agents on your computer):** each linked computer's name (as it reports it, e.g. its hostname), the agents it found (such as Claude Code or Codex), whether it is online, and a hashed connection token. Remove a computer in the app to delete these.
+- **Plans and purchases (from 1 February 2027):** your plan (Free, trial, Plus or Pro), when it renews or ends, how many voice minutes you used this month, and your top-up balance. When you buy a plan or a top-up, **RevenueCat**, **Apple** (App Store) and **Google** (Google Play) receive the purchase: the product, its price, the store's transaction id and your Twring account id. Twring never sees your card or bank details; Apple or Google takes the payment.
+- **One trial and one free account per person:** a keyed hash of your email address (with Gmail dots and + parts removed first) and a keyed hash of your phone's app install id. A keyed hash can't be turned back into the email address or the id. Twring keeps these hashes after you delete your account, so a new account can't get a second trial or a second set of free minutes; no readable email address or phone id is kept. If you got the founding price, a keyed hash of the email address the offer went to is kept the same way.
 - **Daily usage counters:** how many calls you started and how many seconds you called today (UTC), to apply the daily calling allowance. Kept for two days at most.
 - **Reminder to connect an agent:** the first time you open the app, the time and your account's email address, so that if you have not connected an agent or made a call a day later, we can send you one email showing how (sent through our email provider, ZeptoMail by Zoho). You get at most one (Delete my data clears this record too, so it starts afresh if you open the app again). The email address is removed from this record once the reminder is sent or no longer needed, and after two days at the latest.
 - **Your place:** when you join Twring, your account id, email address and the time you joined, so we can tell who has joined and apply a daily limit on new people. Delete account removes this record; Delete my data keeps it, so you keep your place. We keep no waitlist or invite-request emails any more.
@@ -89,6 +91,9 @@ To remove an app, go to Settings, Connected AI apps, Remove. This deletes its ch
 | Your own voice account keys      | Until you remove them, or delete your data or account                                    |
 | Call summaries                   | Last 200 calls per user, or until you delete your data                                   |
 | Daily usage counters             | Two days                                                                                 |
+| Plan, minutes used, top-up balance | Until you delete your account |
+| Purchase records (product, price, store transaction id) | Until you delete your account, or longer where tax law requires it |
+| Keyed hashes of email and phone id (one trial and one free account per person; founding price) | Kept after account deletion, with no readable email or phone id |
 | Speech counters (voice notes, Listen) | 90 days, or until you delete your data                                              |
 | Your place (email, join time)    | Until you delete your account                                                            |
 | Reminder to connect an agent     | Email address: until the reminder is sent or not needed, two days at most; the record that it was handled, until you delete your data |
@@ -101,7 +106,7 @@ To remove an app, go to Settings, Connected AI apps, Remove. This deletes its ch
 - **Clear chat** (agent info → Clear chat): removes your messages with that agent from Twring. The agent keeps its own memory, which Twring does not control.
 - **Delete an agent** (agent screen → Delete agent): removes its settings, key and chat at once, and ends any call using it.
 - **Delete my data** (Settings → Delete my data): removes all your agents, keys, chats (with their files and any call transcripts you kept), call summaries, call ratings, notes you sent from Settings, linked computers, connected AI apps, your own voice account keys, speech counters, push tokens, notification keys, ring settings, rings, and your private chat devices, approvals and recovery key backup, and ends any call in progress. The app shows what was deleted.
-- **Delete account** (Settings → Delete account): removes all of the above, your place, and your sign-in account (email and Google or Apple profile at Supabase), then signs you out. Signing out alone (Settings → Sign out) removes the session from your phone but keeps the account.
+- **Delete account** (Settings → Delete account): removes all of the above, your place, and your sign-in account (email and Google or Apple profile at Supabase), your plan and any top-up minutes, then signs you out. Deleting your account does not cancel a store subscription: cancel it in the App Store or Google Play. The keyed hashes used for one trial and one free account per person are kept (section 2). Signing out alone (Settings → Sign out) removes the session from your phone but keeps the account.
 - **Without the app:** the account deletion page (`/account-deletion` on the Twring server) explains how to ask by email; write to {{CONTACT_EMAIL}} from the address you sign in with. We delete within 30 days and reply to confirm.
 
 ## 7. Security
@@ -146,13 +151,15 @@ Twring does not sell data or share it for advertising. These service providers p
 | Firebase Cloud Messaging, Apple Push Notification service | Push tokens and sealed notifications; for a ring, the agent's name and ring reason | Rings and notifications |
 | ZeptoMail (Zoho) | Your email address and the email's text; call ratings and notes you send, on their way to our support inbox | Sign-in codes, the one reminder email, and support |
 | Resend | Your email address and the email's text | Product news emails (each with an unsubscribe link) |
+| RevenueCat | For a purchase: the product, its price, the store's transaction id and your Twring account id | Checks purchases and plan status with Apple and Google |
+| Apple (App Store), Google (Google Play) | For a purchase: the product, its price, the transaction id and your Twring account id; they also hold your payment details under their own policies | Sell and renew plans and top-ups, and handle refunds |
 | Sentry | Redacted crash reports and performance traces, your user id only in hashed form | Fixing crashes and slow requests |
 
 Data also goes where you send it: the text of what you say on a call goes to your own agent, and messages in a connected AI app's chat go to that app (section 4). Their own policies apply.
 
 ## Google Play Data safety answers
 
-Under Play's definitions, data sent to a service provider that processes it for Twring (Supabase, LiveKit, Deepgram, Cartesia, Anthropic for the Twring guide, Firebase Cloud Messaging, Sentry, ZeptoMail, Resend), or sent where the user directs (their own agent, or an AI app they connected), is not "shared". So every row is "Shared: No".
+Under Play's definitions, data sent to a service provider that processes it for Twring (Supabase, LiveKit, Deepgram, Cartesia, Anthropic for the Twring guide, Firebase Cloud Messaging, Sentry, ZeptoMail, Resend, RevenueCat, Apple and Google for purchases), or sent where the user directs (their own agent, or an AI app they connected), is not "shared". So every row is "Shared: No".
 
 | Data type (Play category) | Collected | Shared | Purpose | Optional | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -161,7 +168,7 @@ Under Play's definitions, data sent to a service provider that processes it for 
 | Personal info → Name | Yes | No | Account management | Yes (only with Google or Apple sign-in) | Profile name from Google or Apple sign-in; email code sign-in has none |
 | Personal info → User IDs | Yes | No | App functionality, account management | No | Sign-in account id and Twring user id |
 | Personal info → Other info | Yes | No | App functionality | Yes | User-entered agent name and address, linked computer name |
-| Device or other IDs | Yes | No | App functionality | Yes (sent only once the user allows notifications) | Push token per phone, so an agent can ring it; withdrawn again if notifications are switched off |
+| Device or other IDs | Yes | No | App functionality, fraud prevention | Yes (sent only once the user allows notifications) | Push token per phone, so an agent can ring it; withdrawn again if notifications are switched off. From 1 February 2027, a keyed hash of the app install id, for one trial and one free account per phone |
 | Messages → Other in-app messages | Yes (stored, encrypted at rest) | No | App functionality | Yes (chats are optional) | Chats with the user's agents and connected AI apps; deletable (Clear chat, Delete agent, Delete my data) |
 | App activity → Other user-generated content | Yes | No | App functionality | Required for calls | Text of what the user says, sent to their own agent; stored only as opt-in call transcripts in the chat (deletable) |
 | App activity → App interactions | Yes | No | App functionality, analytics (usage counts) | No | Call summaries (last 200 calls), ring history |
@@ -169,7 +176,8 @@ Under Play's definitions, data sent to a service provider that processes it for 
 | Photos and videos → Photos | Yes (only photos the user sends) | No | App functionality | Yes | Encrypted at rest; location data removed |
 | Files and docs → Files and docs | Yes (only files the user sends) | No | App functionality | Yes | Encrypted at rest |
 | App info and performance → Crash logs, Diagnostics | Yes | No | App functionality, Analytics | No | Redacted (no transcripts, tokens or email addresses) |
-| Location, contacts, financial, health, calendar, web browsing | No | No | Not applicable | Not applicable | Not collected |
+| Financial info → Purchase history | Yes (from 1 February 2027) | No | App functionality | Yes (only if the user buys a plan or top-up) | Product, price and store transaction id, through RevenueCat; no card or bank details |
+| Location, contacts, other financial info, health, calendar, web browsing | No | No | Not applicable | Not applicable | Not collected |
 
 Agent API keys and the user's own speech account keys are stored encrypted, but Play has no category for credentials the user enters for their own services; they are covered by "Personal info → Other info" if the form asks.
 

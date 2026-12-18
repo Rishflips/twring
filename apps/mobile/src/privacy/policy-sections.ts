@@ -39,6 +39,14 @@ export const PRIVACY_SECTIONS: readonly { title: string; body: readonly string[]
     ],
   },
   {
+    title: 'Plans and purchases',
+    body: [
+      'From 1 February 2027, Twring keeps your plan, when it renews, the voice minutes you used this month and any bought minutes.',
+      'When you buy a plan or more minutes, Apple or Google takes the payment, and they and RevenueCat (which checks purchases for Twring) get the product, its price, the store receipt number and your Twring account id. Twring never sees your card.',
+      "To allow one free trial per person and per phone, Twring keeps a scrambled code made from your email address and one made from this phone. They can't be turned back into your email or phone, and they stay after you delete your account. If you got the founding price, a scrambled code of the email address the offer went to is kept the same way.",
+    ],
+  },
+  {
     title: 'The camera',
     body: [
       'Twring uses the camera only to scan the code your computer shows when you link it. The picture stays on your phone and is never stored or sent.',
@@ -47,7 +55,7 @@ export const PRIVACY_SECTIONS: readonly { title: string; body: readonly string[]
   {
     title: 'Who processes it',
     body: [
-      'Supabase handles sign-in. LiveKit carries the call audio. Deepgram turns speech into text. Deepgram or Cartesia, depending on the voice you pick, turns text into speech. Your own agent gets the text of what you say. On a call to the Twring guide, Anthropic gets the text of what you say instead.',
+      'Supabase handles sign-in. LiveKit carries the call audio. Deepgram turns speech into text. Deepgram or Cartesia, depending on the voice you pick, turns text into speech. Your own agent gets the text of what you say. On a call to the Twring guide, Anthropic gets the text of what you say instead. Apple, Google and RevenueCat handle purchases.',
     ],
   },
   {
