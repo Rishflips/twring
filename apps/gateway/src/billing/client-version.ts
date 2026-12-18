@@ -7,8 +7,8 @@ export interface PlanErrorsMinBuild {
 }
 
 /**
- * `x-app-version` as the app sends it, `"0.1.0 (54) android"`. Every build is version 0.1.0, so
- * only the build number in brackets tells builds apart.
+ * `x-app-version` as the app sends it, `"1.0.1 (56) android"`. The version name changes only per
+ * store release and builds before 56 all say 0.1.0, so only the build number in brackets is compared.
  */
 const APP_VERSION = /^\S+ \((\d{1,9})\) (android|ios)$/;
 

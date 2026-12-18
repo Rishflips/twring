@@ -16,6 +16,11 @@ describe('supportsPlanErrors', () => {
     expect(supportsPlanErrors(req({}), min)).toBe(false);
   });
 
+  it('compares the build number only, whatever the version name says', () => {
+    expect(supportsPlanErrors(req({ 'x-app-version': '1.0.1 (80) android' }), min)).toBe(true);
+    expect(supportsPlanErrors(req({ 'x-app-version': '1.0.1 (69) ios' }), min)).toBe(false);
+  });
+
   it('a connector that sends its version header is new', () => {
     expect(supportsPlanErrors(req({ 'x-twring-connector-version': '0.9.0' }), min)).toBe(true);
   });
