@@ -58,6 +58,37 @@ const hanging = (_url: string, init: RequestInit) =>
     init.signal?.addEventListener('abort', () => reject(new Error('aborted'))),
   );
 
+describe('page queries on phones', () => {
+  // Phones run a URLSearchParams with no `size`; a check on it dropped every page query, so
+  // "older messages" got the newest page each time and paged without end (429 rate_limited).
+  it('keeps before_seq, after_rev, cursor and limit when URLSearchParams has no size', async () => {
+    const Real = globalThis.URLSearchParams;
+    class NoSize extends Real {
+      override get size(): number {
+        return undefined as unknown as number;
+      }
+    }
+    vi.stubGlobal('URLSearchParams', NoSize);
+    try {
+      const { api, calls } = client((url) =>
+        Promise.resolve(
+          json(200, url.includes('/media') ? { items: [] } : { messages: [], has_more: false }),
+        ),
+      );
+      await api.listMessages(AGENT.id, { beforeSeq: 40, limit: 50 });
+      await api.listMessages(AGENT.id, { afterRev: 7, limit: 100 });
+      await api.listMessages(AGENT.id);
+      await api.listMedia?.(AGENT.id, { cursor: 'c1', limit: 30 }).catch(() => undefined);
+      expect(calls[0]?.url).toMatch(/\/messages\?before_seq=40&limit=50$/);
+      expect(calls[1]?.url).toMatch(/\/messages\?after_rev=7&limit=100$/);
+      expect(calls[2]?.url).toMatch(/\/messages$/);
+      expect(calls[3]?.url).toMatch(/\/media\?cursor=c1&limit=30$/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('cord api client', () => {
   it('reads the server and people, makes a teammate code and removes a person', async () => {
     const at = '2026-10-31T10:00:00.000Z';

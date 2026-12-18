@@ -66,6 +66,34 @@ export function searchTerms(query: string): string[] {
 const SNIPPET = 90;
 /** 2,000 messages at 100 per page: the most the server keeps for one agent. */
 const MAX_PAGES = 20;
+/**
+ * Between two history pages. Reads share one per-person limit on the server (120 a minute), so
+ * filling search takes at most 100 of them and leaves the rest for the chat the person opens.
+ */
+export const FILL_PAGE_PAUSE_MS = 600;
+
+/** Resolves after `ms`, or at once when `signal` aborts. */
+export type Pause = (ms: number, signal: AbortSignal) => Promise<void>;
+const defaultPause: Pause = (ms, signal) =>
+  new Promise((resolve) => {
+    if (signal.aborted) return resolve();
+    const timer = setTimeout(done, ms);
+    function done() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    }
+    signal.addEventListener('abort', done, { once: true });
+  });
+
+/** The server's 429: too many reads this minute. */
+function isRateLimited(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { code?: unknown }).code === 'rate_limited'
+  );
+}
 
 /** About 90 characters of `text` around the first term, with dots where it was cut. */
 export function snippet(text: string, terms: readonly string[]): string {
@@ -87,6 +115,7 @@ export class SearchIndex {
   constructor(
     private readonly store: SearchStore,
     private readonly log: Log = defaultLog,
+    private readonly pause: Pause = defaultPause,
   ) {}
 
   /** Keeps the text of messages the phone saw. Never throws, never blocks the caller. */
@@ -199,13 +228,19 @@ export class SearchIndex {
             }
             if (before !== undefined && oldest >= before) break;
             before = oldest;
+            await this.pause(FILL_PAGE_PAUSE_MS, signal);
           }
-        } catch {
+        } catch (error) {
           if (signal.aborted) {
             this.tried.delete(agentId);
             return;
           }
           this.log('fill failed', { pages });
+          // Out of reads for this minute: stop, and try this chat and the rest next time.
+          if (isRateLimited(error)) {
+            this.tried.delete(agentId);
+            return;
+          }
         }
       }
     } finally {
