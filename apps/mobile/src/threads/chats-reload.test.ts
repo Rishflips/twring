@@ -261,3 +261,111 @@ describe('loading older messages', () => {
     expect(controller.getChat(agent).messages[0]?.seq).toBe(10);
   });
 });
+
+describe('older pages against a server that honours the query', () => {
+  /** A thread as the gateway keeps it: before_seq pages down by seq, after_rev up by rev. */
+  const server = (count: number) => {
+    let rows = Array.from({ length: count }, (_, i) => message(i + 1));
+    const listMessages = vi.fn<TwringApi['listMessages']>((_agent, options = {}) => {
+      const limit = options.limit ?? 50;
+      if (options.afterRev !== undefined) {
+        const newer = rows.filter((row) => row.rev > (options.afterRev ?? 0));
+        newer.sort((a, b) => a.rev - b.rev);
+        return Promise.resolve({ messages: newer.slice(0, limit), hasMore: newer.length > limit });
+      }
+      const below = rows.filter((row) => row.seq < (options.beforeSeq ?? Infinity));
+      return Promise.resolve({ messages: below.slice(-limit), hasMore: below.length > limit });
+    });
+    const api = {
+      listMessages,
+      listThreads: vi.fn().mockResolvedValue({ threads: [], files: false }),
+      markRead: vi.fn().mockResolvedValue(undefined),
+    } as unknown as TwringApi;
+    const controller = new ChatController(api, { url: 'wss://x', requireSecureMedia: true });
+    return {
+      controller,
+      listMessages,
+      set: (next: ThreadMessage[]) => {
+        rows = next;
+      },
+      rows: () => rows,
+    };
+  };
+  const seqs = (controller: ChatController) =>
+    controller.getChat(agent).messages.map((entry) => entry.seq);
+  const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+  it('an old message changed since (new rev) does not open a gap that older pages skip', async () => {
+    const t = server(150);
+    // Message 20 changed later (an approval expired, say), so its rev is the newest.
+    t.set(t.rows().map((row) => (row.seq === 20 ? { ...row, rev: 500 } : row)));
+    await t.controller.open(agent);
+    await settle();
+    expect(seqs(t.controller)).toEqual(range(101, 150));
+    expect(t.controller.getChat(agent).maxRev).toBe(500);
+    for (let i = 0; i < 5 && t.controller.getChat(agent).hasOlder; i++)
+      await t.controller.loadOlder(agent);
+    expect(seqs(t.controller)).toEqual(range(1, 150));
+    expect(t.controller.getChat(agent).messages.find((m) => m.seq === 20)?.rev).toBe(500);
+  });
+
+  it('drops an older page that comes back after the chat reopened onto a newer page', async () => {
+    const t = server(100);
+    await t.controller.open(agent);
+    await settle();
+    let release: () => void = () => undefined;
+    const real = t.listMessages.getMockImplementation();
+    t.listMessages.mockImplementationOnce(
+      (agentId, options, signal) =>
+        new Promise((resolve) => {
+          release = () => void real?.(agentId, options, signal).then(resolve);
+        }),
+    );
+    const pending = t.controller.loadOlder(agent);
+    await settle();
+    t.controller.closeChat(agent);
+    t.set(Array.from({ length: 160 }, (_, i) => message(i + 1)));
+    await t.controller.open(agent);
+    await settle();
+    expect(seqs(t.controller)).toEqual(range(111, 160));
+    release();
+    await pending;
+    expect(seqs(t.controller)).toEqual(range(111, 160));
+    expect(t.controller.getChat(agent).hasOlder).toBe(true);
+    for (let i = 0; i < 5 && t.controller.getChat(agent).hasOlder; i++)
+      await t.controller.loadOlder(agent);
+    expect(seqs(t.controller)).toEqual(range(1, 160));
+  });
+
+  it('a page that comes back after the chat was cleared does not bring messages back', async () => {
+    const t = server(100);
+    await t.controller.open(agent);
+    await settle();
+    let release: () => void = () => undefined;
+    t.listMessages.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ messages: range(1, 50).map(message), hasMore: false });
+        }),
+    );
+    const pending = t.controller.loadOlder(agent);
+    await settle();
+    sockets.at(-1)?.onFrame({ type: 'thread.cleared', agent_id: agent });
+    expect(seqs(t.controller)).toEqual([]);
+    release();
+    await pending;
+    expect(seqs(t.controller)).toEqual([]);
+  });
+
+  it('a failed older page stays quiet and the next scroll asks again', async () => {
+    const t = server(100);
+    await t.controller.open(agent);
+    await settle();
+    t.listMessages.mockRejectedValueOnce(new ApiError('network'));
+    await expect(t.controller.loadOlder(agent)).resolves.toBeUndefined();
+    expect(t.controller.getChat(agent).hasOlder).toBe(true);
+    await t.controller.loadOlder(agent);
+    expect(seqs(t.controller)).toEqual(range(1, 100));
+  });
+});

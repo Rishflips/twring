@@ -711,9 +711,17 @@ export class ChatController {
         const page = await this.api.listMessages(agentId, { afterRev: cursor, limit: 100 });
         if (epoch !== this.epoch) break;
         if (!page.messages.length) break;
-        this.put(agentId, upsert(this.getChat(agentId), page.messages));
-        for (const message of page.messages) this.outbox.reconcile(message);
         const next = Math.max(cursor, ...page.messages.map((message) => message.rev));
+        // Changed rows come by rev, whatever their age. Keep only those within the loaded
+        // window: an old one placed alone above a gap would make "older" pages skip the gap.
+        const state = this.getChat(agentId);
+        const floor = state.hasOlder && state.messages.length ? state.messages[0].seq : -Infinity;
+        const merged = upsert(
+          state,
+          page.messages.filter((message) => message.seq >= floor),
+        );
+        this.put(agentId, { ...merged, maxRev: Math.max(merged.maxRev, next) });
+        for (const message of page.messages) this.outbox.reconcile(message);
         if (!page.hasMore || next === cursor) break;
         cursor = next;
       }
@@ -733,9 +741,12 @@ export class ChatController {
   loadOlder(agentId: string): Promise<void> {
     const existing = this.loadingOlder.get(agentId);
     if (existing) return existing;
-    const work = this.loadOlderPage(agentId).finally(() => {
-      this.loadingOlder.delete(agentId);
-    });
+    // Failures stay quiet, as in catchUp: the list asks again on the next scroll.
+    const work = this.loadOlderPage(agentId)
+      .catch(() => undefined)
+      .finally(() => {
+        this.loadingOlder.delete(agentId);
+      });
     this.loadingOlder.set(agentId, work);
     return work;
   }
@@ -746,7 +757,8 @@ export class ChatController {
     if (!state.hasOlder || !state.messages.length) return;
     const oldest = state.messages[0].seq;
     const page = await this.api.listMessages(agentId, { beforeSeq: oldest, limit: 50 });
-    if (epoch !== this.epoch) return;
+    // The chat changed while this page loaded (reopened, cleared): the page no longer joins it.
+    if (epoch !== this.epoch || this.getChat(agentId).messages[0]?.seq !== oldest) return;
     const older = page.messages.some((message) => message.seq < oldest);
     this.put(agentId, {
       ...upsert(this.getChat(agentId), page.messages),

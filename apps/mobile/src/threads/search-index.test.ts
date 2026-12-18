@@ -2,6 +2,7 @@ import type { ThreadMessage } from '@twring/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  FILL_PAGE_PAUSE_MS,
   memorySearchStore,
   SearchIndex,
   searchRow,
@@ -189,7 +190,11 @@ describe('filling older messages', () => {
 
 describe('SearchIndex.fill bounds', () => {
   it('stops after 2,000 messages for one chat even if the server always says there is more', async () => {
-    const index = new SearchIndex(memorySearchStore(), () => undefined);
+    const index = new SearchIndex(
+      memorySearchStore(),
+      () => undefined,
+      () => Promise.resolve(),
+    );
     let calls = 0;
     const page: HistoryPage = (_agentId, before) => {
       calls++;
@@ -199,5 +204,48 @@ describe('SearchIndex.fill bounds', () => {
     };
     await index.fill([agent], page, new AbortController().signal);
     expect(calls).toBeLessThanOrEqual(20);
+  });
+
+  it('pauses between pages so the reads leave room for the chat being opened', async () => {
+    const pauses: number[] = [];
+    const index = new SearchIndex(
+      memorySearchStore(),
+      () => undefined,
+      (ms) => {
+        pauses.push(ms);
+        return Promise.resolve();
+      },
+    );
+    const page: HistoryPage = (_agentId, before) => {
+      const top = (before ?? 301) - 1;
+      const messages = Array.from({ length: 100 }, (_, i) => text(top - i, `m${top - i}`));
+      return Promise.resolve({ messages, hasMore: top > 100 });
+    };
+    await index.fill([agent], page, new AbortController().signal);
+    expect(pauses).toEqual([FILL_PAGE_PAUSE_MS, FILL_PAGE_PAUSE_MS]);
+    expect(FILL_PAGE_PAUSE_MS * 100).toBeLessThanOrEqual(60_000);
+  });
+
+  it('stops at a rate limit and tries that chat and the rest next time', async () => {
+    const other = 'agt_bbbbbbbbbbbbbbbbbbbb';
+    const third = 'agt_cccccccccccccccccccc';
+    const index = new SearchIndex(
+      memorySearchStore(),
+      () => undefined,
+      () => Promise.resolve(),
+    );
+    let limited = true;
+    const asked: string[] = [];
+    const page: HistoryPage = (agentId) => {
+      asked.push(agentId);
+      if (agentId === other && limited)
+        return Promise.reject(Object.assign(new Error('429'), { code: 'rate_limited' }));
+      return Promise.resolve({ messages: [text(1, 'hi', agentId)], hasMore: false });
+    };
+    await index.fill([agent, other, third], page, new AbortController().signal);
+    expect(asked).toEqual([agent, other]);
+    limited = false;
+    await index.fill([agent, other, third], page, new AbortController().signal);
+    expect(asked).toEqual([agent, other, other, third]);
   });
 });
