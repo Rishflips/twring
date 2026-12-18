@@ -483,6 +483,15 @@ export function setNotInvitedHandler(handler: () => void): void {
   onNotInvited = handler;
 }
 
+/**
+ * "?a=1&b=2", or "" for no parameters. Reads the string, not `size`: the URLSearchParams on
+ * phones has no `size`, and checking it dropped every page query.
+ */
+function queryString(query: URLSearchParams): string {
+  const text = query.toString();
+  return text ? `?${text}` : '';
+}
+
 export function createTwringApi(options: TwringApiOptions): TwringApi {
   const doFetch: Fetch = options.fetch ?? ((input, init) => fetch(input, init));
   const timers = options.timers ?? systemTimers;
@@ -765,7 +774,7 @@ export function createTwringApi(options: TwringApiOptions): TwringApi {
       if (options.beforeSeq !== undefined) query.set('before_seq', String(options.beforeSeq));
       if (options.afterRev !== undefined) query.set('after_rev', String(options.afterRev));
       if (options.limit !== undefined) query.set('limit', String(options.limit));
-      const suffix = query.size ? `?${query.toString()}` : '';
+      const suffix = queryString(query);
       const page = parse(
         messagePageResponseSchema,
         await request('GET', `${agentPath(agentId)}/messages${suffix}`, {
@@ -877,7 +886,7 @@ export function createTwringApi(options: TwringApiOptions): TwringApi {
       const query = new URLSearchParams();
       if (options.cursor !== undefined) query.set('cursor', options.cursor);
       if (options.limit !== undefined) query.set('limit', String(options.limit));
-      const suffix = query.size ? `?${query.toString()}` : '';
+      const suffix = queryString(query);
       return parse(
         mediaPageResponseSchema,
         await request('GET', `${agentPath(agentId)}/media${suffix}`, { signal }),

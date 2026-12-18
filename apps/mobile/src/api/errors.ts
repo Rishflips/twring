@@ -110,7 +110,7 @@ export function apiErrorCopy(
       });
     case 'rate_limited':
       return withDetail({
-        message: 'Too many changes in a short time. Wait a minute and try again.',
+        message: 'Too many requests in a short time. Wait a minute and try again.',
         retryable: true,
       });
     case 'not_found':

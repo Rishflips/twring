@@ -84,6 +84,7 @@ export class ChatController {
   private readonly reads = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly catching = new Map<string, Promise<void>>();
   private readonly reloading = new Map<string, Promise<void>>();
+  private readonly loadingOlder = new Map<string, Promise<void>>();
   private socketConnectedBefore = false;
   private readonly focusCounts = new Map<string, number>();
   private summaries: ThreadSummary[] = [];
@@ -725,16 +726,32 @@ export class ChatController {
     return work;
   }
 
-  async loadOlder(agentId: string): Promise<void> {
+  /**
+   * One page of older messages. The list asks on every scroll to the top, so it is shared while
+   * a page loads, and a page that brings nothing older ends paging rather than asking again.
+   */
+  loadOlder(agentId: string): Promise<void> {
+    const existing = this.loadingOlder.get(agentId);
+    if (existing) return existing;
+    const work = this.loadOlderPage(agentId).finally(() => {
+      this.loadingOlder.delete(agentId);
+    });
+    this.loadingOlder.set(agentId, work);
+    return work;
+  }
+
+  private async loadOlderPage(agentId: string): Promise<void> {
     const epoch = this.epoch;
     const state = this.getChat(agentId);
     if (!state.hasOlder || !state.messages.length) return;
-    const page = await this.api.listMessages(agentId, {
-      beforeSeq: state.messages[0].seq,
-      limit: 50,
-    });
+    const oldest = state.messages[0].seq;
+    const page = await this.api.listMessages(agentId, { beforeSeq: oldest, limit: 50 });
     if (epoch !== this.epoch) return;
-    this.put(agentId, { ...upsert(this.getChat(agentId), page.messages), hasOlder: page.hasMore });
+    const older = page.messages.some((message) => message.seq < oldest);
+    this.put(agentId, {
+      ...upsert(this.getChat(agentId), page.messages),
+      hasOlder: page.hasMore && older,
+    });
   }
 
   /**

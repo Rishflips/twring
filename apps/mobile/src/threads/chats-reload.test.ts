@@ -205,3 +205,59 @@ describe('reopening a cached chat after a long gap', () => {
     },
   );
 });
+
+describe('loading older messages', () => {
+  const build = (respond: TwringApi['listMessages']) => {
+    const listMessages = vi.fn<TwringApi['listMessages']>(respond);
+    const api = {
+      listMessages,
+      listThreads: vi.fn().mockResolvedValue({ threads: [], files: false }),
+      markRead: vi.fn().mockResolvedValue(undefined),
+    } as unknown as TwringApi;
+    return {
+      listMessages,
+      controller: new ChatController(api, { url: 'wss://x', requireSecureMedia: true }),
+    };
+  };
+  const latest = () =>
+    Promise.resolve({
+      messages: Array.from({ length: 50 }, (_, i) => message(i + 36)),
+      hasMore: true,
+    });
+
+  it('stops when a page brings nothing older, so the list cannot page without end', async () => {
+    // The production loop: before_seq never reached the server, so every page was the newest one.
+    const { listMessages, controller } = build(latest);
+    await controller.open(agent);
+    await settle();
+    await controller.loadOlder(agent);
+    expect(controller.getChat(agent).hasOlder).toBe(false);
+    const sent = listMessages.mock.calls.length;
+    for (let i = 0; i < 5; i++) await controller.loadOlder(agent);
+    expect(listMessages.mock.calls.length).toBe(sent);
+  });
+
+  it('sends one request while another is still loading', async () => {
+    let release: () => void = () => undefined;
+    const { listMessages, controller } = build((_agent, options) =>
+      options?.beforeSeq === undefined
+        ? latest()
+        : new Promise((resolve) => {
+            release = () => resolve({ messages: [message(10)], hasMore: false });
+          }),
+    );
+    await controller.open(agent);
+    await settle();
+    const before = listMessages.mock.calls.length;
+    const loads = [
+      controller.loadOlder(agent),
+      controller.loadOlder(agent),
+      controller.loadOlder(agent),
+    ];
+    await settle();
+    expect(listMessages.mock.calls.length).toBe(before + 1);
+    release();
+    await Promise.all(loads);
+    expect(controller.getChat(agent).messages[0]?.seq).toBe(10);
+  });
+});
