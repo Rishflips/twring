@@ -818,6 +818,13 @@ export function registerRingRoutes(app: FastifyInstance, options: RingRoutesOpti
           );
         if (cause instanceof ThreadServiceError && cause.code === 'approvals_full')
           return sendError(reply, 409, 'approvals_full', 'Three approvals are already waiting.');
+        if (cause instanceof ThreadServiceError && cause.code === 'idempotency_conflict')
+          return sendError(
+            reply,
+            409,
+            'invalid_request',
+            'This request_id was already used for a different approval.',
+          );
         throw cause;
       }
     },

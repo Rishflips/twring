@@ -112,6 +112,7 @@ export class ThreadServiceError extends Error {
       | 'queue_full'
       | 'bad_attachment'
       | 'approval_conflict'
+      | 'idempotency_conflict'
       | 'approval_not_found'
       | 'reply_to_not_found'
       | 'message_in_progress'
@@ -766,6 +767,9 @@ export class ThreadService {
     const message = saved.message;
     if (message.kind !== 'approval') throw new ThreadServiceError('approval_not_found');
     if (!saved.created) {
+      // A reused request_id must carry the same command, or it would inherit another decision.
+      if (message.title !== title || (message.description ?? '') !== input.description)
+        throw new ThreadServiceError('idempotency_conflict');
       const now = await this.readConnectorApproval(userId, input.connectorId, message.id);
       return { approval: now ?? connectorView(message), created: false };
     }
