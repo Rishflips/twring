@@ -31,7 +31,7 @@ export interface CodexOptions {
   cwd: string;
   spawn: SpawnFn;
   sandbox?: CodexSandbox;
-  /** A thread to continue (`codex exec resume`, an answered ring); a new thread if it fails. */
+  /** A thread to continue (`codex exec resume`, an answered ring). */
   resume?: string;
   /** Put in front of the call's first user turn (the call preamble). */
   preamble?: string;
@@ -81,7 +81,7 @@ const TOOL_ITEMS: Record<string, string> = {
 export class CodexAdapter implements LocalAgentAdapter {
   private threadId: string | undefined;
   private child: ChildLike | null = null;
-  /** The thread came from an answered ring and has not answered a turn yet. */
+  /** The thread came from an answered ring and Codex has not shown it can reopen it yet. */
   private resuming: boolean;
   /**
    * The thread Codex took a preamble-carrying turn into (it reported something for that turn). A
@@ -104,25 +104,9 @@ export class CodexAdapter implements LocalAgentAdapter {
     signal: AbortSignal,
     options?: { files?: LocalFile[] },
   ): AsyncIterable<LocalAgentEvent> {
-    if (!this.resuming) {
-      yield* this.runTurn(text, signal, options?.files);
-      return;
-    }
-    let emitted = false;
-    try {
-      for await (const event of this.runTurn(text, signal, options?.files)) {
-        emitted = true;
-        yield event;
-      }
-      this.resuming = false;
-    } catch (error) {
-      // The thread could not be resumed and Codex did nothing with the turn: run it once more
-      // in a new thread. Anything already reported means Codex worked on it, so never twice.
-      if (emitted || signal.aborted || !this.resuming) throw error;
-      this.resuming = false;
-      this.threadId = undefined;
-      yield* this.runTurn(text, signal, options?.files);
-    }
+    // A failed turn is never run again: Codex may have taken the prompt before it failed, and a
+    // second run could repeat its work.
+    yield* this.runTurn(text, signal, options?.files);
   }
 
   private async *runTurn(
@@ -155,6 +139,7 @@ export class CodexAdapter implements LocalAgentAdapter {
     });
     this.child = child;
     let completed = false;
+    let printed = false;
     let failure: Error | undefined;
     const endTools = () => {
       for (const id of openTools) queue.push({ type: 'tool.end', id, status: 'cancelled' });
@@ -167,6 +152,7 @@ export class CodexAdapter implements LocalAgentAdapter {
       (line) => {
         const event = parseJsonLine(line);
         if (event === undefined || signal.aborted) return;
+        printed = true;
         if (
           event.type === 'thread.started' &&
           typeof event.thread_id === 'string' &&
@@ -225,9 +211,13 @@ export class CodexAdapter implements LocalAgentAdapter {
       endTools();
       if (signal.aborted) queue.end();
       else if (failure !== undefined) queue.end(failure);
-      else if (!completed || code !== 0)
+      else if (!completed || code !== 0) {
+        // Codex printed nothing for the rung thread: it could not reopen it. Forget the thread so
+        // the caller's next turn starts a new one instead of failing the same way every time.
+        if (this.resuming && !printed) this.threadId = undefined;
         queue.end(new LocalAgentError('agent_failed', 'Codex stopped before finishing'));
-      else queue.end();
+      } else queue.end();
+      if (printed) this.resuming = false;
     };
     child.once('exit', onExit);
     child.once('error', () => onExit(null));

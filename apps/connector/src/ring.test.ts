@@ -1197,21 +1197,56 @@ describe('resume on answer', () => {
     await turn;
   });
 
-  it('codex: resumes the thread; a resume that fails before any output runs in a new thread', async () => {
-    const { spawn, spawned } = fakeSpawner();
+  it.each(['silent', 'thread.started', 'turn.failed'])(
+    'codex: does not replay a resumed prompt after %s followed by exit',
+    async (mode) => {
+      const { spawn, spawned, children } = fakeSpawner();
+      const adapter = new CodexAdapter({ command: 'codex', cwd: '/w', spawn, resume: 'th_9' });
+      const turn = collect(adapter.sendTurn('why?', new AbortController().signal));
+      const first = await spawned[0]!;
+      expect(first.request.args.slice(0, 3)).toEqual(['exec', 'resume', 'th_9']);
+      expect(first.stdinText).toBe('why?');
+      if (mode !== 'silent') first.out({ type: mode, thread_id: 'th_9' });
+      first.exit(1);
+      await expect(turn).rejects.toMatchObject({ code: 'agent_failed' });
+      expect(children).toHaveLength(1);
+      // Silence means Codex never reopened the thread; anything printed means it did.
+      expect(adapter.sessionRef()).toBe(mode === 'silent' ? undefined : 'th_9');
+    },
+  );
+
+  it('codex: after a rung thread fails to reopen, the next turn starts a new thread once', async () => {
+    const { spawn, spawned, children } = fakeSpawner();
     const adapter = new CodexAdapter({ command: 'codex', cwd: '/w', spawn, resume: 'th_9' });
     const turn = collect(adapter.sendTurn('why?', new AbortController().signal));
+    (await spawned[0]!).exit(1);
+    await expect(turn).rejects.toMatchObject({ code: 'agent_failed' });
+    const next = collect(adapter.sendTurn('try again', new AbortController().signal));
+    const fresh = await spawned[1]!;
+    expect(fresh.request.args).not.toContain('resume');
+    expect(fresh.stdinText).toBe('try again');
+    fresh.out({ type: 'thread.started', thread_id: 'th_new' });
+    fresh.out({ type: 'item.completed', item: { id: 'i', type: 'agent_message', text: 'ok' } });
+    fresh.out({ type: 'turn.completed', usage: {} });
+    fresh.exit(0);
+    expect(await next).toContainEqual({ type: 'text', text: 'ok' });
+    expect(children).toHaveLength(2);
+    expect(adapter.sessionRef()).toBe('th_new');
+  });
+
+  it('codex: a mid-call thread that fails silently is kept', async () => {
+    const { spawn, spawned } = fakeSpawner();
+    const adapter = new CodexAdapter({ command: 'codex', cwd: '/w', spawn, resume: 'th_9' });
+    const ok = collect(adapter.sendTurn('hi', new AbortController().signal));
     const first = await spawned[0]!;
-    expect(first.request.args.slice(0, 3)).toEqual(['exec', 'resume', 'th_9']);
-    first.exit(1);
-    const second = await spawned[1]!;
-    expect(second.request.args).not.toContain('resume');
-    second.out({ type: 'thread.started', thread_id: 'th_new' });
-    second.out({ type: 'item.completed', item: { id: 'i', type: 'agent_message', text: 'ok' } });
-    second.out({ type: 'turn.completed', usage: {} });
-    second.exit(0);
-    const out = await turn;
-    expect(out).toContainEqual({ type: 'text', text: 'ok' });
+    first.out({ type: 'thread.started', thread_id: 'th_9' });
+    first.out({ type: 'turn.completed', usage: {} });
+    first.exit(0);
+    await ok;
+    const failed = collect(adapter.sendTurn('and?', new AbortController().signal));
+    (await spawned[1]!).exit(1);
+    await expect(failed).rejects.toMatchObject({ code: 'agent_failed' });
+    expect(adapter.sessionRef()).toBe('th_9');
   });
 
   async function acpStart(loadSession: boolean, loadFails = false) {
