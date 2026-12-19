@@ -1,3 +1,6 @@
+/** Why a held result was dropped unsent. */
+export type OutboxDropReason = 'evicted' | 'expired';
+
 /** What one send of a held result came to. */
 export type OutboxSendResult = 'delivered' | 'retry' | 'dropped';
 
@@ -23,11 +26,21 @@ export class ResultOutbox {
   private readonly max: number;
   private readonly maxAgeMs: number;
   private readonly now: () => number;
+  private readonly onDrop: ((reason: OutboxDropReason) => void) | undefined;
 
-  constructor(options: { max?: number; maxAgeMs?: number; now?: () => number } = {}) {
+  constructor(
+    options: {
+      max?: number;
+      maxAgeMs?: number;
+      now?: () => number;
+      /** Told when a result is dropped unsent; content-free (no key or text). */
+      onDrop?: (reason: OutboxDropReason) => void;
+    } = {},
+  ) {
     this.max = options.max ?? OUTBOX_MAX;
     this.maxAgeMs = options.maxAgeMs ?? OUTBOX_MAX_AGE_MS;
     this.now = options.now ?? Date.now;
+    this.onDrop = options.onDrop;
   }
 
   get size(): number {
@@ -46,6 +59,7 @@ export class ResultOutbox {
       const oldest = this.held.keys().next().value;
       if (oldest === undefined) break;
       this.held.delete(oldest);
+      this.onDrop?.('evicted');
     }
   }
 
@@ -55,21 +69,35 @@ export class ResultOutbox {
     return this.flushing;
   }
 
+  /**
+   * Passes over the held results until a pass finds none it has not visited, so a result held
+   * while a pass runs is sent by this drain too. Each entry is tried at most once per drain: one
+   * that asked to retry waits for the next flush (no hot loop).
+   */
   private async drain(): Promise<void> {
-    for (const [key, entry] of [...this.held]) {
-      if (this.held.get(key) !== entry) continue;
-      if (this.now() - entry.at > this.maxAgeMs) {
-        this.held.delete(key);
-        continue;
-      }
-      let result: OutboxSendResult;
-      try {
-        result = await entry.send();
-      } catch {
-        result = 'retry';
-      }
-      // A newer result held under the same key meanwhile stays.
-      if (result !== 'retry' && this.held.get(key) === entry) this.held.delete(key);
+    const visited = new Set<Held>();
+    for (;;) {
+      const pending = [...this.held].filter(([, entry]) => !visited.has(entry));
+      if (pending.length === 0) return;
+      for (const [key, entry] of pending) await this.sendOne(key, entry, visited);
     }
+  }
+
+  private async sendOne(key: string, entry: Held, visited: Set<Held>): Promise<void> {
+    visited.add(entry);
+    if (this.held.get(key) !== entry) return;
+    if (this.now() - entry.at > this.maxAgeMs) {
+      this.held.delete(key);
+      this.onDrop?.('expired');
+      return;
+    }
+    let result: OutboxSendResult;
+    try {
+      result = await entry.send();
+    } catch {
+      result = 'retry';
+    }
+    // A newer result held under the same key meanwhile stays.
+    if (result !== 'retry' && this.held.get(key) === entry) this.held.delete(key);
   }
 }
