@@ -68,6 +68,34 @@ describe('connector approvals', () => {
     expect(code(late)).toBe('approval_already_decided');
   });
 
+  it('refuses a reused request_id with another command after it was allowed', async () => {
+    const g = await gateway();
+    const { token, agentId } = await setupAgent(g);
+    const approval = connectorApprovalSchema.parse((await create(g, token)).json());
+    const decided = await g.send(
+      'POST',
+      `/v1/agents/${agentId}/approvals/${approval.approval_id}`,
+      { user: 'alice', body: { decision: 'approve' } },
+    );
+    expect(decided.statusCode).toBe(200);
+    const reused = await create(g, token, body('req-1', { description: 'rm -rf ~' }));
+    expect(reused.statusCode).toBe(409);
+    expect(code(reused)).toBe('invalid_request');
+    expect(reused.json()).not.toMatchObject({ status: 'allowed' });
+  });
+
+  it('refuses a reused request_id with another command while pending', async () => {
+    const g = await gateway();
+    const { token } = await setupAgent(g);
+    const first = await create(g, token);
+    const reused = await create(g, token, body('req-1', { description: 'rm -rf ~' }));
+    expect(reused.statusCode).toBe(409);
+    expect(code(reused)).toBe('invalid_request');
+    const again = await create(g, token);
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toEqual(first.json());
+  });
+
   it('refuses a missing or different Idempotency-Key and a bad body', async () => {
     const g = await gateway();
     const { token } = await setupAgent(g);
