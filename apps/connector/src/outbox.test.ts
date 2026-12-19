@@ -62,4 +62,58 @@ describe('result outbox', () => {
     await Promise.all([first, second]);
     expect(calls).toBe(1);
   });
+  it('sends a result held while a flush is running in that same flush', async () => {
+    let releaseA!: () => void;
+    let bSends = 0;
+    const box = new ResultOutbox({ max: 4, maxAgeMs: 60_000 });
+    box.hold('a', async () => {
+      await new Promise<void>((resolve) => (releaseA = resolve));
+      return 'delivered' as const;
+    });
+    const first = box.flush();
+    box.hold('b', () => {
+      bSends += 1;
+      return Promise.resolve('delivered' as const);
+    });
+    const second = box.flush();
+    releaseA();
+    await Promise.all([first, second]);
+    expect(bSends).toBe(1);
+    expect(box.size).toBe(0);
+  });
+
+  it('does not retry an entry twice in one flush', async () => {
+    let calls = 0;
+    const box = new ResultOutbox({ max: 4, maxAgeMs: 60_000 });
+    box.hold('a', () => {
+      calls += 1;
+      return Promise.resolve('retry' as const);
+    });
+    await box.flush();
+    expect(calls).toBe(1);
+    expect(box.size).toBe(1);
+  });
+
+  it('reports an evicted result without its content', () => {
+    const drops: string[] = [];
+    const box = new ResultOutbox({ max: 1, onDrop: (reason) => drops.push(reason) });
+    box.hold('a', () => Promise.resolve('delivered' as const));
+    box.hold('b', () => Promise.resolve('delivered' as const));
+    expect(drops).toEqual(['evicted']);
+  });
+
+  it('reports an expired result on flush', async () => {
+    let now = 0;
+    const drops: string[] = [];
+    const box = new ResultOutbox({
+      maxAgeMs: 10,
+      now: () => now,
+      onDrop: (reason) => drops.push(reason),
+    });
+    box.hold('a', () => Promise.resolve('delivered' as const));
+    now = 11;
+    await box.flush();
+    expect(drops).toEqual(['expired']);
+    expect(box.size).toBe(0);
+  });
 });

@@ -521,7 +521,9 @@ function run(config: ConnectorConfig): Promise<number> {
   const skillsRefreshed = refreshInstalledSkills(config.agents, process.env, homedir())
     .then((results) => skillLines(results, homedir()).forEach(log))
     .catch(() => undefined);
-  const outbox = new ResultOutbox();
+  const outbox = new ResultOutbox({
+    onDrop: (reason) => log(`A held result was dropped (${reason}).`),
+  });
   const pool = new AgentPool({
     dir,
     createAdapter: (id, resumeRef, scope) => {
