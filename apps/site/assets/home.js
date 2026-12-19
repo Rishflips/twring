@@ -426,9 +426,9 @@
         }
         return li;
       };
-      /** A permission card with two real buttons. `choice` resolves with 'allow' or 'deny'. */
+      /** A sample reply card with two real buttons. `choice` resolves with 'allow' or 'deny'. */
       S.ask = function (text, small) {
-        var li = el('li', 'cap ask in'), bts = el('div', 'ask-bts'), y = el('button', 'y', 'Allow'), n = el('button', 'n', 'Deny');
+        var li = el('li', 'cap ask in'), bts = el('div', 'ask-bts'), y = el('button', 'y', 'Tell me'), n = el('button', 'n', 'Later');
         var choice = new Promise(function (res) {
           y.addEventListener('click', function () { res('allow'); });
           n.addEventListener('click', function () { res('deny'); });
@@ -446,7 +446,7 @@
             var had = doc.activeElement === y || doc.activeElement === n;
             y.disabled = n.disabled = true;
             li.classList.add('done');
-            sm.textContent = which === 'allow' ? 'Allowed' : 'Denied';
+            sm.textContent = which === 'allow' ? 'Tell me' : 'Later';
             if (had) end.focus();
           },
         };
@@ -603,7 +603,7 @@
       await R.wait(500);
       await R.say('agent', them, L.open);
       R.set('listening', 'Listening');
-      var card = R.ask(L.ask, 'Say yes or no, or tap.');
+      var card = R.ask(L.ask, 'Choose a sample reply.');
       var pick = await Promise.race([card.choice, R.wait(4200).then(function () { return 'voice'; })]);
       if (pick === 'voice') {
         pick = 'allow';
