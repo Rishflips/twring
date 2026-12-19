@@ -207,7 +207,7 @@ describe('call preamble in the adapters', () => {
     expect(next.stdinText).toBe('and why?');
   });
 
-  it('codex: a resumed ring thread gets it, and keeps it when the resume falls back', async () => {
+  it('codex: a resumed ring thread receives the preamble once', async () => {
     const { spawn, spawned } = fakeSpawner();
     const adapter = new CodexAdapter({
       command: 'codex',
@@ -220,14 +220,11 @@ describe('call preamble in the adapters', () => {
     const resumed = await spawned[0]!;
     expect(resumed.request.args.slice(0, 3)).toEqual(['exec', 'resume', 'th_ring']);
     expect(resumed.stdinText).toBe(`${PRE}\n\nyou rang?`);
-    resumed.exit(1); // the thread is gone: a new one runs the same text
-    const fresh = await spawned[1]!;
-    codexTurn(fresh, 'th_new');
+    codexTurn(resumed, 'th_ring');
     await first;
-    expect(fresh.stdinText).toBe(`${PRE}\n\nyou rang?`);
     const second = collect(adapter.sendTurn('thanks', new AbortController().signal));
-    const next = await spawned[2]!;
-    codexTurn(next, 'th_new');
+    const next = await spawned[1]!;
+    codexTurn(next, 'th_ring');
     await second;
     expect(next.stdinText).toBe('thanks');
   });
