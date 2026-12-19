@@ -59,7 +59,7 @@ export class ResultOutbox {
       const oldest = this.held.keys().next().value;
       if (oldest === undefined) break;
       this.held.delete(oldest);
-      this.onDrop?.('evicted');
+      this.reportDrop('evicted');
     }
   }
 
@@ -88,7 +88,7 @@ export class ResultOutbox {
     if (this.held.get(key) !== entry) return;
     if (this.now() - entry.at > this.maxAgeMs) {
       this.held.delete(key);
-      this.onDrop?.('expired');
+      this.reportDrop('expired');
       return;
     }
     let result: OutboxSendResult;
@@ -99,5 +99,14 @@ export class ResultOutbox {
     }
     // A newer result held under the same key meanwhile stays.
     if (result !== 'retry' && this.held.get(key) === entry) this.held.delete(key);
+  }
+
+  /** A failing drop report must not break holding or flushing (flush() is not awaited). */
+  private reportDrop(reason: OutboxDropReason): void {
+    try {
+      this.onDrop?.(reason);
+    } catch {
+      // The report is best effort.
+    }
   }
 }
