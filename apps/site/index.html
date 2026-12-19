@@ -23,7 +23,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/home.css?v=7">
+<link rel="stylesheet" href="/assets/home.css?v=8">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -66,7 +66,7 @@
     "Live voice calls with the AI agents you already run: Claude Code, Codex, Hermes, and agent servers at their own web address such as OpenClaw",
     "Your agent can ring your phone full screen, even when it is locked, when a job is done or needs your OK",
     "No phone number or phone service account needed",
-    "Answer your agent's permission requests on the call",
+    "Answer permission requests during a call with supported agents",
     "Text and voice-note chats with your agent, with files both ways",
     "Claude, ChatGPT, Grok Bot and other AI apps can ring and message you",
     "Quiet hours, and decline a ring with a short reply",
@@ -210,45 +210,23 @@
             <path class="mk" pathLength="100" d="M 50 33 L 68 15 L 86 33 L 68 51 L 50 33 L 32 15 L 14 33 L 32 51 Z"/>
           </svg>
         </div>
+        <div class="voice-label"><svg aria-hidden="true" width="38" height="24" viewBox="0 0 38 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 10v4m5-8v12m5-16v20m5-14v8m5-11v14m5-16v18m5-13v8m5-6v4"/></svg>Voice for AI agents</div>
         <h1><span>Call your agents.</span> <span class="you">Let them call you.</span></h1>
-        <p class="lead">Twring is a phone app for the AI agents you already run. Press Call to talk to <span class="brand"><img src="/assets/logos/claude-code.webp" alt="" width="20" height="20">Claude Code</span>, <span class="brand"><img src="/assets/logos/codex.webp" alt="" width="20" height="20">Codex</span> or <span class="brand"><img src="/assets/logos/hermes.webp" alt="" width="20" height="20">Hermes</span> in a live call. When a job is done or needs your OK, your agent rings your phone. AI apps (<span class="brand"><img src="/assets/logos/claude.webp" alt="" width="20" height="20">Claude</span>, <span class="brand"><img src="/assets/logos/chatgpt.svg" alt="" width="20" height="20">ChatGPT</span> and <span class="brand"><img src="/assets/logos/grok-bot.webp" alt="" width="20" height="20">Grok Bot</span>) can ring and message you too.</p>
+        <p class="lead">Step away from your desk. Talk to Claude Code, Codex or Hermes from your phone. When the tests finish or your agent needs input, it can ring you back.</p>
         <div class="hero-ctas">
-          <a class="btn btn-primary" href="/join/">Get Twring</a>
-          <a class="btn btn-quiet" href="#how">How it works</a>
+          <a class="btn btn-primary" href="/join/">Get Twring <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8h12m-6-6 6 6-6 6"/></svg></a>
+          <a class="btn btn-quiet" href="#ring"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path fill="currentColor" d="M3 1v12l10-6z"/></svg>Try a sample ring</a>
         </div>
-        <p class="hero-note">Start on the Free plan. Join with your email, then get Twring for iPhone or Android.</p>
+        <p class="hero-note">Start on the Free plan · iPhone and Android</p>
+        <p class="proof-links">
+          <a href="https://github.com/saasagelabs/twring">Open source</a>
+          <a href="/security/">No call recordings</a>
+          <a href="/self-hosting/">Self-hostable</a>
+        </p>
 
-        <div class="works-with">
-          <div class="ww-row talk">
-            <h2 class="ww-label">Talk live</h2>
-            <p class="ww-list">
-              <a class="brand lg" href="/claude-code/"><img src="/assets/logos/claude-code.webp" alt="" width="24" height="24">Claude Code</a>
-              <a class="brand lg" href="/codex/"><img src="/assets/logos/codex.webp" alt="" width="24" height="24">Codex</a>
-              <a class="brand lg" href="/hermes/"><img src="/assets/logos/hermes.webp" alt="" width="24" height="24">Hermes</a>
-            </p>
-            <p class="ww-note">Agents on your computer, or any agent with its own web address. Call them, and they can ring you.</p>
-          </div>
-          <div class="ww-row">
-            <h2 class="ww-label">Rings and messages</h2>
-            <p class="ww-list">
-              <span class="brand lg"><img src="/assets/logos/claude.webp" alt="" width="24" height="24">Claude</span>
-              <span class="brand lg"><img src="/assets/logos/chatgpt.svg" alt="" width="24" height="24">ChatGPT</span>
-              <span class="brand lg"><img src="/assets/logos/grok-bot.webp" alt="" width="24" height="24">Grok Bot</span>
-            </p>
-            <p class="ww-note">AI apps that connect online. They message you and ring your phone, without live calls. <a href="/connector/">Connect an AI app</a></p>
-          </div>
-        </div>
       </div>
 
       <div class="stage" id="try">
-        <fieldset class="agents js-only" id="agents">
-          <legend>Choose an agent</legend>
-          <label><input type="radio" name="agent" value="claude-code" data-name="Claude Code" data-logo="/assets/logos/claude-code.webp" data-where="on your computer" data-href="/claude-code/" data-link="Twring with Claude Code" checked><span><img src="/assets/logos/claude-code.webp" alt="" width="20" height="20">Claude Code</span></label>
-          <label><input type="radio" name="agent" value="codex" data-name="Codex" data-logo="/assets/logos/codex.webp" data-where="on your computer" data-href="/codex/" data-link="Twring with Codex"><span><img src="/assets/logos/codex.webp" alt="" width="20" height="20">Codex</span></label>
-          <label><input type="radio" name="agent" value="hermes" data-name="Hermes" data-logo="/assets/logos/hermes.webp" data-where="on your computer" data-href="/hermes/" data-link="Twring with Hermes"><span><img src="/assets/logos/hermes.webp" alt="" width="20" height="20">Hermes</span></label>
-          <label><input type="radio" name="agent" value="apps" data-name="Claude" data-logo="/assets/logos/claude.webp" data-where="AI app" data-href="/connector/" data-link="Connect an AI app" data-ring-only><span><span class="stack" aria-hidden="true"><img src="/assets/logos/claude.webp" alt="" width="20" height="20"><img src="/assets/logos/chatgpt.svg" alt="" width="20" height="20"><img src="/assets/logos/grok-bot.webp" alt="" width="20" height="20"></span>AI apps <small>rings only</small></span></label>
-        </fieldset>
-
         <figure class="device">
           <span class="tag">Demo</span>
           <div class="phone" id="callPhone" data-view="call">
@@ -268,7 +246,7 @@
                 <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
                 <p class="cv-hint" hidden></p>
                 <ol class="caps">
-                  <li class="cap u"><span class="who">YOU</span><p>Is the deploy for session 41 ready?</p></li>
+                  <li class="cap u"><span class="who">YOU</span><p>How did the tests go?</p></li>
                   <li class="cap a"><span class="who" data-agent-caps>CLAUDE CODE</span><p>Tests passed on all three services.</p></li>
                 </ol>
                 <div class="cv-ctl">
@@ -282,10 +260,18 @@
           <figcaption class="device-note">No microphone, no real call. <a id="agentLink" href="/claude-code/">Twring with Claude Code</a></figcaption>
         </figure>
 
+        <fieldset class="agents js-only" id="agents">
+          <legend>Switch demo agent</legend>
+          <label><input type="radio" name="agent" value="claude-code" data-name="Claude Code" data-logo="/assets/logos/claude-code.webp" data-where="on your computer" data-href="/claude-code/" data-link="Twring with Claude Code" checked><span><img src="/assets/logos/claude-code.webp" alt="" width="20" height="20">Claude Code</span></label>
+          <label><input type="radio" name="agent" value="codex" data-name="Codex" data-logo="/assets/logos/codex.webp" data-where="on your computer" data-href="/codex/" data-link="Twring with Codex"><span><img src="/assets/logos/codex.webp" alt="" width="20" height="20">Codex</span></label>
+          <label><input type="radio" name="agent" value="hermes" data-name="Hermes" data-logo="/assets/logos/hermes.webp" data-where="on your computer" data-href="/hermes/" data-link="Twring with Hermes"><span><img src="/assets/logos/hermes.webp" alt="" width="20" height="20">Hermes</span></label>
+          <label><input type="radio" name="agent" value="apps" data-name="Claude" data-logo="/assets/logos/claude.webp" data-where="AI app" data-href="/connector/" data-link="Connect an AI app" data-ring-only><span><span class="stack" aria-hidden="true"><img src="/assets/logos/claude.webp" alt="" width="20" height="20"><img src="/assets/logos/chatgpt.svg" alt="" width="20" height="20"><img src="/assets/logos/grok-bot.webp" alt="" width="20" height="20"></span>AI apps <small>rings only</small></span></label>
+        </fieldset>
+
         <details class="script">
           <summary>Read this call as text</summary>
           <ol id="scriptCall">
-            <li data-who="you"><b>You</b> <span class="t">Is the deploy for session 41 ready?</span></li>
+            <li data-who="you"><b>You</b> <span class="t">How did the tests go?</span></li>
             <li data-who="agent"><b data-agent>Claude Code</b> <span class="t">Tests passed on all three services. Here is the full log from each one, starting with</span> <i>(you cut in)</i></li>
             <li data-who="you"><b>You</b> <span class="t">Stop.</span></li>
             <li data-who="agent"><b data-agent>Claude Code</b> <span class="t">Okay, stopped.</span></li>
@@ -296,6 +282,29 @@
       </div>
     </div>
   </section>
+
+  <div class="wrap">
+        <div class="works-with">
+          <div class="ww-row talk">
+            <h2 class="ww-label">Talk live</h2>
+            <p class="ww-list">
+              <a class="brand lg" href="/claude-code/"><img src="/assets/logos/claude-code.webp" alt="" width="24" height="24">Claude Code</a>
+              <a class="brand lg" href="/codex/"><img src="/assets/logos/codex.webp" alt="" width="24" height="24">Codex</a>
+              <a class="brand lg" href="/hermes/"><img src="/assets/logos/hermes.webp" alt="" width="24" height="24">Hermes</a>
+            </p>
+            <p class="ww-note">Call a connected agent on your computer or server. It can call you back.</p>
+          </div>
+          <div class="ww-row">
+            <h2 class="ww-label">Rings and messages</h2>
+            <p class="ww-list">
+              <span class="brand lg"><img src="/assets/logos/claude.webp" alt="" width="24" height="24">Claude</span>
+              <span class="brand lg"><img src="/assets/logos/chatgpt.svg" alt="" width="24" height="24">ChatGPT</span>
+              <span class="brand lg"><img src="/assets/logos/grok-bot.webp" alt="" width="24" height="24">Grok Bot</span>
+            </p>
+            <p class="ww-note">Hear the reason for the ring, then reply in chat. No live audio. <a href="/connector/">Connect an AI app</a></p>
+          </div>
+        </div>
+  </div>
 
   <div class="signal" id="signal" aria-hidden="true">
     <canvas id="signalCanvas"></canvas>
@@ -332,7 +341,7 @@
       <ol class="path">
         <li><h3>You talk</h3><p>Twring turns your speech into text and passes it to your agent, like a chat message.</p></li>
         <li><h3>Your agent works</h3><p>It uses its own model, memory and tools, where it already runs. Twring never runs its tools.</p></li>
-        <li><h3>You hear the reply</h3><p>Twring reads the reply aloud. If your agent needs permission, it asks you on the call first.</p></li>
+        <li><h3>You hear the reply</h3><p>Twring reads the reply aloud. Agents with live approval support can ask for permission during a call.</p></li>
       </ol>
       <figure class="hero-film">
         <div class="film">
@@ -368,7 +377,7 @@
                   <span class="orb-core"><img class="orb-logo" data-logo src="/assets/logos/claude-code.webp" alt="" width="88" height="88"></span>
                 </div>
                 <p class="rv-name" data-agent>Claude Code</p>
-                <p class="rv-why" id="ringWhy">Deploy is blocked on your approval for the production branch.</p>
+                <p class="rv-why" id="ringWhy">The test run finished. One login test failed.</p>
                 <p class="rv-note" hidden></p>
                 <div class="rv-replies" hidden></div>
                 <span class="rv-reply" data-reply aria-hidden="true">Reply to your agent</span>
@@ -387,19 +396,19 @@
         <details class="script">
           <summary>Read this ring as text</summary>
           <ol id="scriptRing">
-            <li data-k="why"><b>Ring from <span data-agent>Claude Code</span></b> <span class="t">Deploy is blocked on your approval for the production branch.</span></li>
-            <li data-k="open"><b data-agent>Claude Code</b> <span class="t">Tests passed on all three services. I need your OK to push to production.</span></li>
-            <li data-k="ask"><b>On your screen</b> <span class="t">Allow <span data-agent>Claude Code</span> to push to production?</span> <i>Say yes or no, or tap.</i></li>
-            <li data-k="yes"><b>You</b> <span class="t">Yes, push it.</span></li>
-            <li data-k="done"><b data-agent>Claude Code</b> <span class="t">Pushing now. I'll ring you when it's live.</span></li>
-            <li data-k="deny"><b>If you say no, <span data-agent>Claude Code</span></b> <span class="t">Okay. I won't push.</span></li>
+            <li data-k="why"><b>Ring from <span data-agent>Claude Code</span></b> <span class="t">The test run finished. One login test failed.</span></li>
+            <li data-k="open"><b data-agent>Claude Code</b> <span class="t">I found the cause of the login failure.</span></li>
+            <li data-k="ask"><b>On your screen</b> <span class="t">Want the short version?</span> <i>Choose a sample reply.</i></li>
+            <li data-k="yes"><b>You</b> <span class="t">Yes, tell me.</span></li>
+            <li data-k="done"><b data-agent>Claude Code</b> <span class="t">The test still expects the old button label.</span></li>
+            <li data-k="deny"><b>If you say no, <span data-agent>Claude Code</span></b> <span class="t">Okay. The details are in our chat.</span></li>
           </ol>
           <p class="script-note">A ring from an AI app (Claude, ChatGPT and Grok Bot) is different: <span id="appsRing">Twring reads the reason aloud, then opens the app's chat so you can reply by voice or text.</span> There is no live call.</p>
         </details>
       </div>
       <div>
         <h2>Your agent calls when it matters.</h2>
-        <p class="lead">No need to keep checking terminals and chat threads. Your agent rings your phone when a job is done or when it needs your OK.</p>
+        <p class="lead">Ask your agent to ring when a task finishes. Answer to discuss the result, or decline with a quick reply. <a href="/blog/claude-code-call-me-when-done/">Claude Code terminal prompts</a> still need an answer at your computer.</p>
         <ul class="points">
           <li><h3>Rings like a real call</h3><p>Full screen, even when your phone is locked. The ring shows why your agent is calling.</p></li>
           <li><h3>Two kinds of ring</h3><p>Answer Claude Code, Codex or Hermes and you are in a live call. Answer an AI app (Claude, ChatGPT and Grok Bot) and Twring reads its reason aloud, then opens its chat for your reply.</p></li>
@@ -493,6 +502,6 @@
   </div>
 </footer>
 
-<script src="/assets/home.js?v=3"></script>
+<script src="/assets/home.js?v=4"></script>
 </body>
 </html>
