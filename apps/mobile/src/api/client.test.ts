@@ -1099,3 +1099,19 @@ describe("requests to a person's own server", () => {
     });
   });
 });
+
+describe('ring settings', () => {
+  // The app's schema (ring/protocol.ts) is not strict: a key a newer gateway adds is dropped, not
+  // an invalid_response. Builds since the first release read ring settings this way.
+  it('reads ring settings when a newer gateway adds keys', async () => {
+    const quiet = { enabled: true, start: '22:00', end: '07:00', tz: 'UTC' };
+    const settings = { dnd: true, quiet_hours: quiet, after_call_result: 'ring' as const };
+    const { api } = client(() =>
+      Promise.resolve(
+        json(200, { ...settings, quiet_hours: { ...quiet, extra: 1 }, future_flag: true }),
+      ),
+    );
+    await expect(api.ringSettings()).resolves.toEqual(settings);
+    await expect(api.updateRingSettings(settings)).resolves.toEqual(settings);
+  });
+});
